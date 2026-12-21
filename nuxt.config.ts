@@ -8,6 +8,23 @@ export default defineNuxtConfig({
   // Génération statique
   ssr: true,
 
+  // Composants : ceux du carnet de mariage sont nommés sans préfixe de dossier (MBouton, MChamp…)
+  components: [
+    { path: '~/components/mariage', pathPrefix: false },
+    '~/components',
+  ],
+
+  // Composables du carnet de mariage (sous-dossier)
+  imports: {
+    dirs: ['composables/mariage'],
+  },
+
+  // Carnet de mariage : jamais indexé ; pages publiques des invités sous /m/<jeton>
+  routeRules: {
+    '/mariage/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/m/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
+  },
+
   // Modules
   modules: [
     '@nuxtjs/tailwindcss',
@@ -79,6 +96,10 @@ export default defineNuxtConfig({
   // Variables d'environnement runtime
   runtimeConfig: {
     public: {
+      // API du carnet de mariage (VPS). En local : NUXT_PUBLIC_API_MARIAGE=http://127.0.0.1:8092
+      apiMariage: 'https://api.florian-guerrin.fr',
+      // Adresse publique du site, utilisée dans les QR codes des faire-part
+      siteMariage: 'https://www.florian-guerrin.fr',
       openMeteoUrl: 'https://api.open-meteo.com/v1/forecast',
       latitude: '49.4167',
       longitude: '6.0000',

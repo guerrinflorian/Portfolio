@@ -31,3 +31,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Sortie du build Vercel local
+.vercel/

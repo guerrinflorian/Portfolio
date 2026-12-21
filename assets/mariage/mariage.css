@@ -1,0 +1,185 @@
+/* Auteur : GUERRINF - Florian Guerrin */
+/* Carnet de mariage - direction artistique « papeterie »                       */
+/* Papier ivoire, encre brune, kraft, touche de sauge. Coins presque vifs,      */
+/* filets fins, petites capitales espacées. Voir docs/mariage/DA.md.            */
+
+@import '@fontsource/cormorant-garamond/400.css';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/400-italic.css';
+@import '@fontsource/cormorant-garamond/500-italic.css';
+@import '@fontsource/jost/300.css';
+@import '@fontsource/jost/400.css';
+@import '@fontsource/jost/500.css';
+
+/* ─── Jetons ──────────────────────────────────────────────────────────────── */
+.carnet {
+  /* Papiers */
+  --papier: #f3ece0;          /* fond général, ivoire chaud */
+  --papier-clair: #faf6ee;    /* feuillets posés dessus */
+  --papier-fonce: #ebe2d3;    /* zones en retrait */
+  --kraft: #e3d5bd;           /* bandeaux, survols marqués */
+  --lin: #d9ccb6;             /* filets */
+  --lin-fonce: #c4b293;
+  --sable: #a8957a;           /* texte très discret, pointillés */
+
+  /* Encres */
+  --encre: #33251b;           /* texte principal */
+  --brun: #5a3f2e;            /* primaire */
+  --noisette: #7b5a41;        /* survol primaire */
+  --terre: #75614f;           /* texte secondaire */
+
+  /* Sauge (touche, jamais en aplat massif) */
+  --sauge: #8a9a7c;
+  --sauge-fonce: #5d6d53;
+  --sauge-pale: #e1e6d6;
+
+  /* Signaux, tirés de la même terre */
+  --brique: #9b4b3a;
+  --brique-pale: #f1dfd6;
+  --ocre: #b4883d;
+  --ocre-pale: #f3e6c8;
+
+  /* Typo */
+  --f-titre: 'Cormorant Garamond', 'Cormorant', Garamond, 'Times New Roman', serif;
+  --f-texte: 'Jost', 'Futura', 'Century Gothic', system-ui, sans-serif;
+  --f-script: 'Pinyon Script', 'Cormorant Garamond', cursive;
+
+  /* Formes */
+  --r: 2px;                    /* rayon unique : papier coupé, pas de pilule */
+  --filet: 1px solid var(--lin);
+  --ombre-feuillet: 0 1px 0 rgba(90, 63, 46, 0.06), 0 14px 28px -22px rgba(51, 37, 27, 0.45);
+  --ombre-levee: 0 2px 0 rgba(90, 63, 46, 0.05), 0 24px 48px -24px rgba(51, 37, 27, 0.55);
+
+  /* Rythme */
+  --pas: 8px;
+  --largeur-page: 1180px;
+  --transition: 160ms cubic-bezier(0.3, 0.1, 0.2, 1);
+
+  font-family: var(--f-texte);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--encre);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le portfolio bloque le défilement et peint le ciel : on reprend la main ici. */
+html.carnet-racine,
+html.carnet-racine body {
+  overflow: auto;
+  width: auto;
+  height: auto;
+  min-height: 100%;
+  background: #f3ece0;
+  scroll-behavior: auto;
+}
+/* body ne doit pas devenir un conteneur de défilement, sinon les éléments « sticky » ne collent plus à l'écran */
+html.carnet-racine body { cursor: auto; overflow: visible; }
+
+/* Grain de papier, très léger */
+.carnet-grain {
+  background-color: var(--papier);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .16 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.carnet ::selection { background: var(--sauge-pale); color: var(--encre); }
+.carnet :focus-visible { outline: 1.5px solid var(--brun); outline-offset: 2px; }
+.carnet a { color: inherit; }
+.carnet button { cursor: pointer; }
+.carnet button:disabled { cursor: not-allowed; }
+
+/* ─── Typographie ─────────────────────────────────────────────────────────── */
+.carnet .t-titre {             /* grand titre de page */
+  font-family: var(--f-titre);
+  font-weight: 500;
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.005em;
+  color: var(--encre);
+}
+.carnet .t-sous-titre {
+  font-family: var(--f-titre);
+  font-weight: 500;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.carnet .t-italique { font-family: var(--f-titre); font-style: italic; font-weight: 400; }
+.carnet .t-capitales {         /* libellés, en-têtes de colonnes */
+  font-family: var(--f-texte);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--terre);
+}
+.carnet .t-discret { color: var(--terre); font-size: 13px; }
+.carnet .t-chiffre {           /* gros chiffres des compteurs */
+  font-family: var(--f-titre);
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+/* Filet orné : ligne fine avec un losange au centre */
+.carnet .filet-orne {
+  display: flex; align-items: center; gap: 10px; color: var(--lin-fonce);
+}
+.carnet .filet-orne::before,
+.carnet .filet-orne::after { content: ''; flex: 1; height: 1px; background: currentColor; }
+.carnet .filet-orne > i {
+  width: 5px; height: 5px; transform: rotate(45deg); border: 1px solid currentColor; display: block;
+}
+
+/* ─── Feuillet (remplace la « carte ») ────────────────────────────────────── */
+.carnet .feuillet {
+  background: var(--papier-clair);
+  border: var(--filet);
+  border-radius: var(--r);
+  box-shadow: var(--ombre-feuillet);
+}
+.carnet .feuillet-tete {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px dashed var(--lin);
+}
+.carnet .feuillet-corps { padding: 18px 22px 22px; }
+
+/* ─── Registre (tableaux) ─────────────────────────────────────────────────── */
+.carnet .registre { width: 100%; border-collapse: collapse; }
+.carnet .registre th {
+  text-align: left; font-size: 11px; font-weight: 500; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--terre);
+  padding: 10px 12px; border-bottom: 1px solid var(--lin-fonce); white-space: nowrap;
+  background: var(--papier-clair); position: sticky; top: 0; z-index: 2;
+}
+.carnet .registre td {
+  padding: 9px 12px; border-bottom: 1px solid var(--lin); vertical-align: middle;
+}
+.carnet .registre tbody tr { transition: background var(--transition); }
+.carnet .registre tbody tr:hover { background: rgba(227, 213, 189, 0.35); }
+.carnet .registre tbody tr.choisie { background: var(--sauge-pale); }
+.carnet .registre .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ─── Grille utilitaire minimale ──────────────────────────────────────────── */
+.carnet .ligne { display: flex; align-items: center; gap: 10px; }
+.carnet .ligne-haut { display: flex; align-items: flex-start; gap: 10px; }
+.carnet .pousse { flex: 1; min-width: 0; }
+.carnet .pile { display: flex; flex-direction: column; gap: 6px; }
+.carnet .grille-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+.carnet .grille-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 20px; }
+@media (max-width: 720px) {
+  .carnet .grille-2, .carnet .grille-3 { grid-template-columns: 1fr; }
+}
+.carnet .masque-mobile { }
+@media (max-width: 720px) { .carnet .masque-mobile { display: none !important; } }
+.carnet .seulement-mobile { display: none; }
+@media (max-width: 720px) { .carnet .seulement-mobile { display: initial; } }
+
+/* ─── Apparitions ─────────────────────────────────────────────────────────── */
+@keyframes carnet-monte { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.carnet .apparait { animation: carnet-monte 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .carnet *, .carnet *::before, .carnet *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

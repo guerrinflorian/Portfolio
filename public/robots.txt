@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /mariage
+Disallow: /m/
 Sitemap: https://florian-guerrin.fr/sitemap.xml
