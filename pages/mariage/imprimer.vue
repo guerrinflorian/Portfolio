@@ -43,10 +43,11 @@ onMounted(async () => {
 })
 
 const lChoisis = computed<Invite[]>(() => {
-  if (lRoute.query.tous) return lInvites.value.filter((pI) => pI.etat === 'sur')
+  // Les mariés n'ont pas de faire-part (ni par « tous », ni par ids)
+  if (lRoute.query.tous) return lInvites.value.filter((pI) => pI.etat === 'sur' && !pI.estMarie)
   const lIds = String(lRoute.query.ids ?? '').split(',').map(Number).filter(Boolean)
   const lParId = new Map(lInvites.value.map((pI) => [pI.id, pI]))
-  return lIds.map((pId) => lParId.get(pId)).filter((pI): pI is Invite => !!pI)
+  return lIds.map((pId) => lParId.get(pId)).filter((pI): pI is Invite => !!pI && !pI.estMarie)
 })
 const lFp = computed(() => fusionnerFairePart(parametres.value.fairePart, lApi.base))
 // Dimensions de la carte (mm) : toutes tiennent sur un A4 portrait avec leurs traits de coupe.

@@ -19,6 +19,7 @@ const mEntetes: Record<string, string> = {
   decision: 'etat', 'décision': 'etat', etat: 'etat', 'état': 'etat', statut: 'etat', foyer: 'foyer', famille: 'foyer',
   email: 'email', 'e-mail': 'email', mail: 'email', courriel: 'email', telephone: 'telephone', 'téléphone': 'telephone', tel: 'telephone', portable: 'telephone',
   adresse: 'adresse', notes: 'notes', note: 'notes', remarque: 'notes', remarques: 'notes',
+  temoin: 'estTemoin', 'témoin': 'estTemoin', temoins: 'estTemoin', 'témoins': 'estTemoin',
 }
 
 function decouper(pLigne: string, pSep: string): string[] {
@@ -64,6 +65,8 @@ const lAnalyse = computed(() => {
       const [lP, ...lN] = lO.prenom.split(/\s+/); lO.prenom = lP; lO.nom = lN.join(' ')
     }
     lO.cote = versCote(lO.cote ?? '')
+    // « oui », « x », « 1 », « témoin » → témoin ; vide ou « non » → pas témoin
+    if (lO.estTemoin !== undefined) (lO as any).estTemoin = /^(oui|o|x|1|vrai|true|t[ée]moin)/i.test(String(lO.estTemoin).trim())
     lO.etat = versEtat(lO.etat ?? '')
     if (!lO.type) lO.type = props.types[0] ?? 'Famille'
     else { const lT = props.types.find((pT) => normaliser(pT) === normaliser(lO.type)); if (lT) lO.type = lT }

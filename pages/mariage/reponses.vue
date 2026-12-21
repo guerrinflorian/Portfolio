@@ -39,8 +39,10 @@ const lOptionsCote = computed(() => [
 const lTypes = computed(() => [...new Set([...(parametres.value.typesInvite ?? []), ...lInvites.value.map((pI) => pI.type).filter(Boolean)])])
 
 // Population : invités retenus (état ≠ « non », comme l'API) + quiconque a répondu.
+// Les mariés (estMarie) ne reçoivent pas de faire-part : ils n'entrent pas dans les réponses.
 const lConcernes = computed(() => lInvites.value.filter((pI) =>
-  (pI.etat !== 'non' || pI.reponse)
+  !pI.estMarie
+  && (pI.etat !== 'non' || pI.reponse)
   && (lCote.value === 'tous' || pI.cote === lCote.value)
   && (!lType.value || pI.type === lType.value)))
 const lPresents = computed(() => lConcernes.value.filter((pI) => pI.reponse?.presence === true))
@@ -91,7 +93,7 @@ const nombreFr = (pN: number) => pN.toLocaleString('fr-FR', { maximumFractionDig
 const lSaisieId = ref<number | null>(null)
 const lSaisieOuverte = ref(false)
 const lInviteSaisi = computed(() => lInvites.value.find((pI) => pI.id === lSaisieId.value) ?? null)
-const lOptionsInvites = computed(() => [...lInvites.value].sort((pA, pB) => (pA.nom + pA.prenom).localeCompare(pB.nom + pB.prenom, 'fr'))
+const lOptionsInvites = computed(() => lInvites.value.filter((pI) => !pI.estMarie).sort((pA, pB) => (pA.nom + pA.prenom).localeCompare(pB.nom + pB.prenom, 'fr'))
   .map((pI) => ({ valeur: pI.id, libelle: `${pI.nom ? `${pI.nom} ` : ''}${pI.prenom}${pI.reponse ? (pI.reponse.presence ? ' — vient' : ' — ne vient pas') : ''}` })))
 function ouvrirSaisie(pId: number | null = null) { lSaisieId.value = pId; lSaisieOuverte.value = true }
 function fermerSaisie() {
@@ -161,6 +163,9 @@ async function exporter() {
           <p class="fpr-legende">
             <MStatut sorte="oui" texte="présents" /><MStatut sorte="non" texte="absents" /><MStatut sorte="attente" texte="en attente" />
             <span class="pousse" /><span class="t-discret">{{ lTaux }} % de réponses sur {{ pluriel(lConcernes.length, 'invité') }}</span>
+          </p>
+          <p class="fpr-couverts">
+            <b>{{ lPresents.length + lInvites.filter((pI) => pI.estMarie).length }}</b> couverts confirmés, vous deux compris<template v-if="lAttente.length"> — jusqu’à {{ lPresents.length + lAttente.length + lInvites.filter((pI) => pI.estMarie).length }} si tous ceux en attente viennent</template>.
           </p>
           <p v-if="parametres.dateLimiteReponse" class="t-discret">
             Réponses attendues jusqu’au <FairePartTexte :texte="lDateLimite" /><template v-if="parametres.reponsesOuvertes === false"> — <b>réponses fermées</b></template>.
@@ -330,4 +335,6 @@ async function exporter() {
   .fpr-filtres { gap: 12px; }
   .fpr-filtres__type { width: 100%; }
 }
+.fpr-couverts { font-size: 14.5px; color: var(--terre); }
+.fpr-couverts b { font-family: var(--f-titre); font-weight: 500; font-size: 22px; color: var(--brun); }
 </style>

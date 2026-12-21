@@ -7,7 +7,7 @@ definePageMeta({ layout: 'mariage', middleware: 'mariage-auth' })
 useHead({ title: 'Carnet de mariage' })
 
 interface Resume {
-  invites: { total: number; parEtat: Record<string, number>; parCote: Record<string, number>; parType: Record<string, number>; reponses: { oui: number; non: number; attente: number }; envoyes: number; vus: number }
+  invites: { total: number; parEtat: Record<string, number>; parCote: Record<string, number>; parType: Record<string, number>; reponses: { oui: number; non: number; attente: number }; envoyes: number; vus: number; maries?: number; couverts?: number }
   budget: { total: number | null; prevu: number; reel: number; paye: number }
   taches: { total: number; faites: number; enRetard: number; prochaines: { id: number; titre: string; echeance: string | null; pour: string; faite: boolean; categorie: string }[] }
   placement: { places: number; assis: number; tables: number }
@@ -50,14 +50,14 @@ const lRep = computed(() => {
 
 // Registre croisé type × côté (invités « sûrs »)
 const lCroise = computed(() => {
-  const lSurs = lInvites.value.filter((pI: Invite) => pI.etat === 'sur')
+  const lSurs = lInvites.value.filter((pI: Invite) => pI.etat === 'sur' && !pI.estMarie)
   const lTypes = [...new Set([...parametres.value.typesInvite, ...lSurs.map((pI) => pI.type)])].filter((pT) => lSurs.some((pI) => pI.type === pT))
   const lLignes = lTypes.map((pT) => {
     const lDe = lSurs.filter((pI) => pI.type === pT)
     return { type: pT, florian: lDe.filter((pI) => pI.cote === 'florian').length, lisa: lDe.filter((pI) => pI.cote === 'lisa').length, commun: lDe.filter((pI) => pI.cote === 'commun').length, total: lDe.length }
   })
   const lTotal = { florian: lSurs.filter((pI) => pI.cote === 'florian').length, lisa: lSurs.filter((pI) => pI.cote === 'lisa').length, commun: lSurs.filter((pI) => pI.cote === 'commun').length, total: lSurs.length }
-  return { lignes: lLignes, total: lTotal, peutEtre: lInvites.value.filter((pI) => pI.etat === 'peut_etre').length }
+  return { lignes: lLignes, total: lTotal, peutEtre: lInvites.value.filter((pI) => pI.etat === 'peut_etre').length, maries: lInvites.value.filter((pI) => pI.estMarie).length }
 })
 
 // Tâches : cocher directement depuis l'accueil
@@ -109,6 +109,9 @@ const mPour: Record<string, string> = { florian: 'F', lisa: 'L', nous: '&' }
               <NuxtLink to="/mariage/invites?reponse=attente&etat=sur" class="rep__attente"><b class="rep__n">{{ lRep.attente }}</b> en attente</NuxtLink>
               <span class="t-discret"> sur {{ lRep.total }} faire-part.</span>
             </p>
+            <p v-if="lResume?.invites.couverts !== undefined" class="rep__couverts">
+              <b>{{ lResume.invites.couverts }}</b> couverts à prévoir pour l’instant <span class="t-discret">(vous deux compris)</span>
+            </p>
             <div class="rep__barre" :title="`${lRep.oui} oui · ${lRep.non} non · ${lRep.attente} en attente`">
               <i class="rep__oui" :style="{ width: `${lRep.pOui}%` }" /><i class="rep__non" :style="{ width: `${lRep.pNon}%` }" />
             </div>
@@ -138,6 +141,7 @@ const mPour: Record<string, string> = { florian: 'F', lisa: 'L', nous: '&' }
               </tbody>
               <tfoot>
                 <tr><td>Invités pour de bon</td><td class="num">{{ lCroise.total.florian }}</td><td class="num">{{ lCroise.total.lisa }}</td><td class="num">{{ lCroise.total.commun }}</td><td class="num"><b>{{ lCroise.total.total }}</b></td></tr>
+                <tr v-if="lCroise.maries" class="croise__nous"><td>Avec vous deux</td><td /><td /><td /><td class="num"><b>{{ lCroise.total.total + lCroise.maries }}</b></td></tr>
               </tfoot>
             </table>
             <MVide v-else dessin="liste" titre="La liste est vierge" texte="Commencez par les incontournables : parents, témoins, frères et sœurs.">
@@ -255,6 +259,9 @@ const mPour: Record<string, string> = { florian: 'F', lisa: 'L', nous: '&' }
 .rep__n--non { color: var(--brique); }
 .rep__attente { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--sable); }
 .rep__attente:hover { border-bottom-color: var(--brun); }
+.rep__couverts { font-size: 14.5px; margin-top: 4px; }
+.rep__couverts b { font-family: var(--f-titre); font-weight: 500; font-size: 22px; color: var(--brun); }
+.croise tfoot .croise__nous td { border-top: 0; padding-top: 2px; font-family: var(--f-titre); font-style: italic; font-size: 15px; color: var(--sauge-fonce); }
 .rep__barre { height: 6px; margin: 14px 0 16px; background: repeating-linear-gradient(90deg, var(--lin) 0 2px, transparent 2px 5px); border-radius: 1px; display: flex; overflow: hidden; }
 .rep__oui { background: var(--sauge); }
 .rep__non { background: var(--brique); opacity: 0.75; }

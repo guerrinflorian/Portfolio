@@ -23,8 +23,8 @@ onMounted(() => { charger(); chargerTables() })
 // ── Filtres ────────────────────────────────────────────────────────────────
 type Reponse = 'oui' | 'non' | 'attente'
 const lRecherche = ref('')
-const lFiltres = reactive<{ cote: Cote | null; etat: EtatInvite | null; type: string | null; reponse: Reponse | null; place: 'oui' | 'non' | null }>({
-  cote: null, etat: null, type: null, reponse: null, place: null,
+const lFiltres = reactive<{ cote: Cote | null; etat: EtatInvite | null; type: string | null; reponse: Reponse | null; place: 'oui' | 'non' | null; temoin: 'oui' | null }>({
+  cote: null, etat: null, type: null, reponse: null, place: null, temoin: null,
 })
 type Dimension = keyof typeof lFiltres
 const lFiltreActif = computed(() => Object.values(lFiltres).some((pV) => pV !== null) || !!lRecherche.value)
@@ -36,8 +36,10 @@ for (const lCle of Object.keys(lFiltres) as Dimension[]) {
 }
 
 function valeurDe(pI: Invite, pD: Dimension): string {
+  if (pI.estMarie && (pD === 'reponse' || pD === 'etat')) return 'marie'
   if (pD === 'reponse') return etatReponse(pI)
   if (pD === 'place') return pI.tableId ? 'oui' : 'non'
+  if (pD === 'temoin') return pI.estTemoin ? 'oui' : 'non'
   return (pI as any)[pD]
 }
 function correspond(pI: Invite, pSauf?: Dimension) {
@@ -85,7 +87,7 @@ const lAffiches = computed(() => {
     ajout: (pA, pB) => pB.id - pA.id,
     foyer: (pA, pB) => (pA.foyer || '~').localeCompare(pB.foyer || '~', 'fr') || lCmpNom(pA, pB),
   }
-  return lL.sort((pA, pB) => lCmp[lTri.value](pA, pB) * lSens.value)
+  return lL.sort((pA, pB) => Number(!!pB.estMarie) - Number(!!pA.estMarie) || lCmp[lTri.value](pA, pB) * lSens.value)
 })
 
 const lFoyers = computed(() => [...new Set(lInvites.value.map((pI) => pI.foyer).filter(Boolean))].sort((pA, pB) => pA.localeCompare(pB, 'fr')))
@@ -98,10 +100,11 @@ const lNomTable = (pId: number | null) => lTables.value.find((pT) => pT.id === p
 
 // ── Sélection ─────────────────────────────────────────────────────────────
 const lChoisis = ref<Set<number>>(new Set())
-const lToutChoisi = computed(() => lAffiches.value.length > 0 && lAffiches.value.every((pI) => lChoisis.value.has(pI.id)))
-const lPartiel = computed(() => !lToutChoisi.value && lAffiches.value.some((pI) => lChoisis.value.has(pI.id)))
+const lChoisissables = computed(() => lAffiches.value.filter((pI) => !pI.estMarie))
+const lToutChoisi = computed(() => lChoisissables.value.length > 0 && lChoisissables.value.every((pI) => lChoisis.value.has(pI.id)))
+const lPartiel = computed(() => !lToutChoisi.value && lChoisissables.value.some((pI) => lChoisis.value.has(pI.id)))
 function choisir(pId: number, pOui: boolean) { const lS = new Set(lChoisis.value); pOui ? lS.add(pId) : lS.delete(pId); lChoisis.value = lS }
-function toutChoisir(pOui: boolean) { lChoisis.value = pOui ? new Set(lAffiches.value.map((pI) => pI.id)) : new Set() }
+function toutChoisir(pOui: boolean) { lChoisis.value = pOui ? new Set(lChoisissables.value.map((pI) => pI.id)) : new Set() }
 const lIdsChoisis = computed(() => [...lChoisis.value].filter((pId) => lInvites.value.some((pI) => pI.id === pId)))
 
 async function lotModif(pModif: Parameters<typeof lot>[1]) {
@@ -153,11 +156,12 @@ async function exporter() {
 }
 
 // ── Chiffres de l'en-tête ────────────────────────────────────────────────
-const lNbSur = computed(() => lInvites.value.filter((pI) => pI.etat === 'sur').length)
-const lNbOui = computed(() => lInvites.value.filter((pI) => pI.reponse?.presence).length)
+const lSansMaries = computed(() => lInvites.value.filter((pI) => !pI.estMarie))
+const lNbSur = computed(() => lSansMaries.value.filter((pI) => pI.etat === 'sur').length)
+const lNbOui = computed(() => lSansMaries.value.filter((pI) => pI.reponse?.presence).length)
 const lSousTitre = computed(() => {
-  if (!lInvites.value.length) return 'La liste commence ici. Ajoutez les noms au fil de l’eau, vous trierez après.'
-  return `${pluriel(lInvites.value.length, 'nom')} sur la liste, ${lNbSur.value} invité${lNbSur.value > 1 ? 's' : ''} pour de bon${lNbOui.value ? `, ${lNbOui.value} ${lNbOui.value > 1 ? 'ont' : 'a'} déjà dit oui` : ''}.`
+  if (!lSansMaries.value.length) return 'La liste commence ici. Ajoutez les noms au fil de l’eau, vous trierez après.'
+  return `${pluriel(lSansMaries.value.length, 'nom')} sur la liste, ${lNbSur.value} invité${lNbSur.value > 1 ? 's' : ''} pour de bon${lNbOui.value ? `, ${lNbOui.value} ${lNbOui.value > 1 ? 'ont' : 'a'} déjà dit oui` : ''}. Et vous deux, bien sûr.`
 })
 
 const mLibellesReponse: Record<Reponse, string> = { oui: 'Présent·e', non: 'Absent·e', attente: 'En attente' }
@@ -212,6 +216,7 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
               <th><button class="th-tri" :class="{ actif: lTri === 'nom' }" @click="trierPar('nom')">Nom</button></th>
               <th><button class="th-tri" :class="{ actif: lTri === 'type' }" @click="trierPar('type')">Type</button></th>
               <th><button class="th-tri" :class="{ actif: lTri === 'cote' }" @click="trierPar('cote')">Côté</button></th>
+              <th class="col-temoin" title="Témoin de mariage">Témoin</th>
               <th><button class="th-tri" :class="{ actif: lTri === 'etat' }" @click="trierPar('etat')">Décision</button></th>
               <th><button class="th-tri" :class="{ actif: lTri === 'reponse' }" @click="trierPar('reponse')">Réponse</button></th>
               <th>Table</th>
@@ -220,21 +225,25 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
           </thead>
           <tbody>
             <tr v-for="lI in lAffiches" :key="lI.id" :class="{ choisie: lChoisis.has(lI.id), 'ligne-non': lI.etat === 'non' }" @dblclick="ouvrirFiche(lI.id)">
-              <td class="col-case"><MCase :model-value="lChoisis.has(lI.id)" @update:model-value="(pV) => choisir(lI.id, pV)" /></td>
+              <td class="col-case"><MCase v-if="!lI.estMarie" :model-value="lChoisis.has(lI.id)" @update:model-value="(pV) => choisir(lI.id, pV)" /><MIcone v-else nom="anneaux" :taille="17" class="icone-maries" /></td>
               <td>
                 <button type="button" class="invite-nom" @click="ouvrirFiche(lI.id)">
                   <span class="invite-nom__nom">{{ lI.prenom }} <b>{{ lI.nom }}</b></span>
-                  <span v-if="lI.foyer" class="invite-nom__foyer">{{ lI.foyer }}</span>
+                  <span v-if="lI.foyer || lI.estTemoin" class="invite-nom__foyer"><span v-if="lI.estTemoin" class="badge-temoin"><MIcone nom="temoin" :taille="13" /> témoin</span><template v-if="lI.foyer && lI.estTemoin"> · </template>{{ lI.foyer }}</span>
                 </button>
               </td>
               <td><MChoixDiscret :model-value="lI.type" :options="lTypes" titre="Type" @update:model-value="(pV) => maj(lI.id, { type: pV })"><MEtiquette :texte="lI.type" /></MChoixDiscret></td>
               <td><MChoixDiscret :model-value="lI.cote" :options="COTES.map((pC) => ({ valeur: pC.valeur, libelle: libelleCote(pC.valeur) }))" titre="Côté" @update:model-value="(pV) => maj(lI.id, { cote: pV })"><MCote :cote="lI.cote" /></MChoixDiscret></td>
-              <td>
+              <td class="col-temoin">
+                <MCase v-if="!lI.estMarie" :model-value="!!lI.estTemoin" :title="lI.estTemoin ? 'Témoin' : 'Marquer comme témoin'" @update:model-value="(pV) => maj(lI.id, { estTemoin: pV })" />
+              </td>
+              <td v-if="lI.estMarie" colspan="2"><span class="maries-mention">Les mariés · ni faire-part ni réponse</span></td>
+              <td v-if="!lI.estMarie">
                 <MChoixDiscret :model-value="lI.etat" :options="ETATS" titre="Décision" @update:model-value="(pV) => maj(lI.id, { etat: pV })">
                   <MStatut :sorte="lI.etat === 'non' ? 'neutre' : lI.etat" :texte="ETATS.find((pE) => pE.valeur === lI.etat)?.libelle" />
                 </MChoixDiscret>
               </td>
-              <td>
+              <td v-if="!lI.estMarie">
                 <span class="cellule-reponse">
                   <MStatut :sorte="etatReponse(lI)" :texte="mLibellesReponse[etatReponse(lI)]" />
                   <MIcone v-if="!lI.reponse && lI.vuLe" nom="oeil" :taille="14" class="indice" :title="`Faire-part ouvert ${depuis(lI.vuLe)}`" />
@@ -246,7 +255,10 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
                 <span v-else class="t-discret">—</span>
               </td>
               <td class="col-actions">
-                <div class="actions-ligne">
+                <div v-if="lI.estMarie" class="actions-ligne">
+                  <MBoutonIcone icone="crayon" titre="Ouvrir la fiche" :taille="30" @click="ouvrirFiche(lI.id)" />
+                </div>
+                <div v-else class="actions-ligne">
                   <MBoutonIcone icone="lien" titre="Copier le lien du faire-part" :taille="30" @click="lLien.copier(lI.jeton)" />
                   <MBoutonIcone icone="imprimer" titre="Imprimer son faire-part" :taille="30" @click="navigateTo(`/mariage/imprimer?ids=${lI.id}`, { open: { target: '_blank' } })" />
                   <MBoutonIcone icone="crayon" titre="Ouvrir la fiche" :taille="30" @click="ouvrirFiche(lI.id)" />
@@ -260,13 +272,16 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
       <!-- Liste (téléphone) -->
       <ul class="invites__mobile seulement-mobile">
         <li v-for="lI in lAffiches" :key="lI.id" class="invite-carte" :class="{ choisie: lChoisis.has(lI.id) }">
-          <MCase :model-value="lChoisis.has(lI.id)" @update:model-value="(pV) => choisir(lI.id, pV)" />
+          <MCase v-if="!lI.estMarie" :model-value="lChoisis.has(lI.id)" @update:model-value="(pV) => choisir(lI.id, pV)" />
+          <MIcone v-else nom="anneaux" :taille="18" class="icone-maries" />
           <button type="button" class="invite-carte__corps" @click="ouvrirFiche(lI.id)">
             <span class="invite-nom__nom">{{ lI.prenom }} <b>{{ lI.nom }}</b></span>
             <span class="invite-carte__meta">
               <MCote :cote="lI.cote" />
               <MEtiquette :texte="lI.type" />
-              <MStatut :sorte="etatReponse(lI)" :texte="mLibellesReponse[etatReponse(lI)]" />
+              <span v-if="lI.estTemoin" class="badge-temoin"><MIcone nom="temoin" :taille="14" /> témoin</span>
+              <MStatut v-if="!lI.estMarie" :sorte="etatReponse(lI)" :texte="mLibellesReponse[etatReponse(lI)]" />
+              <span v-else class="maries-mention">Les mariés</span>
             </span>
           </button>
         </li>
@@ -300,6 +315,11 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
             <template #declencheur="{ basculer: lB }"><MBouton variante="discret" taille="petit" icone-apres="chevronH" @click="lB">Décision</MBouton></template>
             <MMenuElement v-for="lE in ETATS" :key="lE.valeur" @click="lotModif({ etat: lE.valeur })">{{ lE.libelle }}</MMenuElement>
           </MMenu>
+          <MMenu alignement="gauche">
+            <template #declencheur="{ basculer: lB }"><MBouton variante="discret" taille="petit" icone-apres="chevronH" @click="lB">Témoin</MBouton></template>
+            <MMenuElement icone="temoin" @click="lotModif({ estTemoin: true })">Marquer comme témoins</MMenuElement>
+            <MMenuElement icone="croix" @click="lotModif({ estTemoin: false })">Ne sont pas témoins</MMenuElement>
+          </MMenu>
           <MBouton variante="discret" taille="petit" icone="fairepart" @click="lotModif({ envoyeLe: new Date().toISOString() })">Marquer remis</MBouton>
           <MBouton variante="discret" taille="petit" icone="imprimer" @click="lotImprimer">Imprimer</MBouton>
           <MBouton variante="danger" taille="petit" icone="poubelle" @click="lotSupprimer">Retirer</MBouton>
@@ -331,6 +351,11 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
           <div class="comptes__groupe">
             <button v-for="lT in lTypes" :key="lT" type="button" class="compte" :class="{ actif: lFiltres.type === lT }" @click="basculer('type', lT)">
               {{ lT }} <b>{{ compte('type', lT) }}</b>
+            </button>
+          </div>
+          <div class="comptes__groupe">
+            <button type="button" class="compte" :class="{ actif: lFiltres.temoin === 'oui' }" @click="basculer('temoin', 'oui')">
+              <MIcone nom="temoin" :taille="15" /> Témoins <b>{{ compte('temoin', 'oui') }}</b>
             </button>
           </div>
           <div class="comptes__groupe">
@@ -388,6 +413,11 @@ function libelleCote(pC: Cote) { return pC === 'florian' ? maries.value.prenom1 
 .lien-table:hover { border-bottom-color: var(--brun); }
 .actions-ligne { display: flex; gap: 2px; justify-content: flex-end; opacity: 0.35; transition: opacity var(--transition); }
 tr:hover .actions-ligne, .actions-ligne:focus-within { opacity: 1; }
+.col-temoin { width: 74px; text-align: center; }
+td.col-temoin .m-case { justify-content: center; }
+.badge-temoin { display: inline-flex; align-items: center; gap: 3px; color: var(--sauge-fonce); font-family: var(--f-titre); font-style: italic; }
+.icone-maries { color: var(--sauge-fonce); margin-left: 1px; }
+.maries-mention { font-family: var(--f-titre); font-style: italic; font-size: 15px; color: var(--sauge-fonce); }
 
 /* Téléphone */
 .invites__mobile { list-style: none; margin: 0; padding: 0; }

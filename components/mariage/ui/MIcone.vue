@@ -57,7 +57,15 @@ const mIcones: Record<string, string[]> = {
   info: ['M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z', 'M12 11v5', 'M12 8v.2'],
   annuler: ['M8 7 4.5 10.5 8 14', 'M4.5 10.5h9.5a5 5 0 0 1 0 10H11'],
   rotation: ['M19 8.5A7.5 7.5 0 1 0 19.5 14', 'M19.5 4.5v4h-4'],
+  // Témoin : une rosette à deux rubans
+  temoin: ['M12 12.6a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6Z', 'M12 10.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8Z', 'M9.6 11.8 8.2 19l2.6-1.4L12 20l1.2-2.4 2.6 1.4-1.4-7.2'],
   menu: ['M4.5 7h15', 'M4.5 12h15', 'M4.5 17h15'],
+  retablir: ['M16 7l3.5 3.5L16 14', 'M19.5 10.5H10a5 5 0 0 0 0 10h3'],
+  grille: ['M5 5h5v5H5z', 'M14 5h5v5h-5z', 'M5 14h5v5H5z', 'M14 14h5v5h-5z'],
+  baguette: ['M5 19 15.5 8.5', 'M14 7l3 3', 'M18.5 3.5v3', 'M17 5h3', 'M20 10v2.4', 'M18.8 11.2h2.4', 'M9.5 3.8v2.4', 'M8.3 5h2.4'],
+  etiquette: ['M4 12l5.5-6h10.5v12H9.5z', 'M9 12h.01'],
+  cadre: ['M4.5 9V4.5H9', 'M15 4.5h4.5V9', 'M19.5 15v4.5H15', 'M9 19.5H4.5V15'],
+  salle: ['M4 5h16v14H4z', 'M4 10h6v9', 'M14 19v-5h6'],
 }
 
 const mChemins = computed(() => mIcones[props.nom] ?? mIcones.points)

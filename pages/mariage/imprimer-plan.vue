@@ -8,6 +8,9 @@
 import '@fontsource/pinyon-script/400.css'
 import type { Invite } from '~/composables/mariage/useInvitesMariage'
 import type { TableMariage } from '~/composables/mariage/useTablesMariage'
+import { lireElements } from '~/composables/mariage/plan/elements'
+import { rectElement, rectTable } from '~/composables/mariage/plan/disposition'
+import { longueurRectangle, rayonRonde } from '~/composables/mariage/plan/geometrie'
 
 definePageMeta({ layout: 'mariage', middleware: 'mariage-auth' })
 useHead({ title: 'Impressions du plan de table · Carnet de mariage' })
@@ -56,12 +59,13 @@ const lMarquePlaces = computed(() => {
 })
 function paquets<T>(pL: T[], pN: number): T[][] { const lR: T[][] = []; for (let lI = 0; lI < pL.length; lI += pN) lR.push(pL.slice(lI, lI + pN)); return lR }
 
-// Plan de salle : cadrage des tables dans la page
+// Plan de salle : tables et éléments de salle (piste, buffet…), cadrés dans la page
+const lElements = computed(() => lireElements(parametres.value.salle))
 const lCadre = computed(() => {
-  if (!lTables.value.length) return { x: 0, y: 0, l: 1, h: 1 }
-  const lXs = lTables.value.map((pT) => pT.x), lYs = lTables.value.map((pT) => pT.y)
-  const lX = Math.min(...lXs) - 130, lY = Math.min(...lYs) - 130
-  return { x: lX, y: lY, l: Math.max(...lXs) + 130 - lX, h: Math.max(...lYs) + 130 - lY }
+  const lR = [...lTables.value.map((pT) => rectTable(pT, 20)), ...lElements.value.map((pE) => rectElement(pE, 10))]
+  if (!lR.length) return { x: 0, y: 0, l: 1, h: 1 }
+  const lX = Math.min(...lR.map((pX) => pX.x0)) - 20, lY = Math.min(...lR.map((pX) => pX.y0)) - 20
+  return { x: lX, y: lY, l: Math.max(...lR.map((pX) => pX.x1)) + 20 - lX, h: Math.max(...lR.map((pX) => pX.y1)) + 20 - lY }
 })
 
 // Format de page selon l'impression choisie
@@ -161,9 +165,12 @@ function lancer() { document.fonts.ready.then(() => window.print()) }
         <div class="salle">
           <header class="salle__tete"><span class="affiche__mono">{{ lMono }}</span><h1>Plan de salle</h1><span v-if="lDate">{{ lDate }}</span></header>
           <svg class="salle__plan" :viewBox="`${lCadre.x} ${lCadre.y} ${lCadre.l} ${lCadre.h}`" preserveAspectRatio="xMidYMid meet">
+            <g v-for="lE in lElements" :key="lE.id" :transform="`translate(${lE.x} ${lE.y}) rotate(${lE.rotation})`">
+              <ElementSalle :element="lE" :x="-lE.l / 2" :y="-lE.h / 2" impression />
+            </g>
             <g v-for="lT in lTables" :key="lT.id" :transform="`translate(${lT.x} ${lT.y}) rotate(${lT.rotation || 0})`">
-              <rect v-if="lT.forme === 'rectangle'" :x="-(Math.max(2, Math.ceil(lT.capacite / 2)) * 40 + 16) / 2" y="-29" :width="Math.max(2, Math.ceil(lT.capacite / 2)) * 40 + 16" height="58" class="salle__plateau" />
-              <circle v-else :r="Math.max(36, 16 + lT.capacite * 4.4)" class="salle__plateau" />
+              <rect v-if="lT.forme === 'rectangle'" :x="-longueurRectangle(lT.capacite) / 2" y="-29" :width="longueurRectangle(lT.capacite)" height="58" class="salle__plateau" />
+              <circle v-else :r="rayonRonde(lT.capacite)" class="salle__plateau" />
               <text class="salle__nom" text-anchor="middle" dy="-2" :transform="`rotate(${-(lT.rotation || 0)})`">{{ lT.nom }}</text>
               <text class="salle__nb" text-anchor="middle" dy="16" :transform="`rotate(${-(lT.rotation || 0)})`">{{ assis(lT).length }} / {{ lT.capacite }}</text>
             </g>

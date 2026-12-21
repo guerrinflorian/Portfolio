@@ -6,6 +6,8 @@ export type EtatInvite = 'sur' | 'peut_etre' | 'non'
 export interface ReponseInvite { presence: boolean; reponses: Record<string, any>; message: string; envoyeeLe: string; modifieeLe: string }
 export interface Invite {
   id: number; prenom: string; nom: string; type: string; cote: Cote; etat: EtatInvite; foyer: string
+  estTemoin?: boolean  // témoin de mariage (indépendant du type)
+  estMarie?: boolean   // Florian et Lisa eux-mêmes : comptés et placés, sans faire-part ni réponse
   email: string; telephone: string; adresse: string; notes: string; jeton: string
   envoyeLe: string | null; vuLe: string | null; reponse: ReponseInvite | null
   tableId: number | null; place: number | null; ordre: number
@@ -23,8 +25,9 @@ export const COTES: { valeur: Cote; libelle: string }[] = [
   { valeur: 'commun', libelle: 'Commun' },
 ]
 
-/** oui | non | attente */
+/** oui | non | attente (les mariés sont toujours « oui » : ils seront là !) */
 export function etatReponse(pI: Invite): 'oui' | 'non' | 'attente' {
+  if (pI.estMarie) return 'oui'
   return pI.reponse == null ? 'attente' : pI.reponse.presence ? 'oui' : 'non'
 }
 export function nomComplet(pI: Pick<Invite, 'prenom' | 'nom'>): string {
@@ -36,7 +39,7 @@ export function useInvitesMariage() {
   const lApi = useApiMariage()
   const { erreur } = useToast()
 
-  async function lot(pIds: number[], pModif: Partial<Pick<Invite, 'type' | 'cote' | 'etat' | 'foyer' | 'envoyeLe'>>) {
+  async function lot(pIds: number[], pModif: Partial<Pick<Invite, 'type' | 'cote' | 'etat' | 'foyer' | 'envoyeLe' | 'estTemoin'>>) {
     const lAvant = structuredClone(toRaw(lR.liste.value))
     lR.liste.value = lR.liste.value.map((pI) => (pIds.includes(pI.id) ? { ...pI, ...pModif } : pI))
     try {

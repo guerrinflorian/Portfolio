@@ -15,7 +15,7 @@ const { confirmer } = useConfirmation()
 const lLien = useLienInvitation()
 const lApi = useApiMariage()
 
-const mVierge = (): Partial<Invite> => ({ prenom: '', nom: '', type: parametres.value.typesInvite[0] ?? 'Famille', cote: 'commun', etat: 'sur', foyer: '', email: '', telephone: '', adresse: '', notes: '' })
+const mVierge = (): Partial<Invite> => ({ prenom: '', nom: '', type: parametres.value.typesInvite[0] ?? 'Famille', cote: 'commun', etat: 'sur', foyer: '', email: '', telephone: '', adresse: '', notes: '', estTemoin: false })
 const lForm = ref<Partial<Invite>>(mVierge())
 const lCharge = ref(false)
 const lErreurPrenom = ref('')
@@ -27,8 +27,8 @@ watch(() => [props.ouvert, props.invite?.id], () => {
 }, { immediate: true })
 
 const lEstNouveau = computed(() => !props.invite)
-const mChamps = ['prenom', 'nom', 'type', 'cote', 'etat', 'foyer', 'email', 'telephone', 'adresse', 'notes'] as const
-const lModifie = computed(() => !props.invite || mChamps.some((pC) => (lForm.value as any)[pC] !== (props.invite as any)[pC]))
+const mChamps = ['prenom', 'nom', 'type', 'cote', 'etat', 'foyer', 'email', 'telephone', 'adresse', 'notes', 'estTemoin'] as const
+const lModifie = computed(() => !props.invite || mChamps.some((pC) => (pC === 'estTemoin' ? !!lForm.value.estTemoin !== !!props.invite!.estTemoin : (lForm.value as any)[pC] !== (props.invite as any)[pC])))
 
 // Types : ceux des réglages + celui de l'invité s'il n'y est plus
 const lTypes = computed(() => {
@@ -97,7 +97,7 @@ async function regenerer() {
 <template>
   <MTiroir
     :ouvert="ouvert" :largeur="500"
-    :surtitre="lEstNouveau ? 'Nouvelle fiche' : `${invite!.type} · ${invite!.cote === 'commun' ? 'commun' : `côté ${invite!.cote === 'florian' ? parametres.maries.prenom1 : parametres.maries.prenom2}`}`"
+    :surtitre="lEstNouveau ? 'Nouvelle fiche' : invite!.estMarie ? 'Les mariés' : `${invite!.type} · ${invite!.cote === 'commun' ? 'commun' : `côté ${invite!.cote === 'florian' ? parametres.maries.prenom1 : parametres.maries.prenom2}`}`"
     :titre="lEstNouveau ? 'Ajouter un invité' : nomComplet(invite!)"
     @fermer="emit('fermer')"
   >
@@ -118,9 +118,16 @@ async function regenerer() {
             <MCote :cote="lC" avec-texte />
           </button>
         </div>
+        <MCase v-if="!invite?.estMarie" :model-value="!!lForm.estTemoin" class="fiche__temoin" @update:model-value="(pV) => (lForm.estTemoin = pV)">
+          <MIcone nom="temoin" :taille="16" /> Témoin de mariage
+        </MCase>
         <div class="grille-2">
           <MListe v-model="lForm.type" :options="lTypes" libelle="Type" />
-          <div class="pile">
+          <div v-if="invite?.estMarie" class="pile">
+            <span class="t-capitales">Présence</span>
+            <p class="fiche__maries">Vous comptez parmi les convives : une place au plan de table, un marque-place, pas de faire-part.</p>
+          </div>
+          <div v-else class="pile">
             <span class="t-capitales">Décision</span>
             <div class="fiche__etats">
               <MCase v-for="lE in ETATS" :key="lE.valeur" rond :model-value="lForm.etat === lE.valeur" @update:model-value="lForm.etat = lE.valeur">{{ lE.libelle }}</MCase>
@@ -142,7 +149,7 @@ async function regenerer() {
       <template v-if="invite">
         <div class="filet-orne"><i /></div>
 
-        <section class="fiche__bloc">
+        <section v-if="!invite.estMarie" class="fiche__bloc">
           <p class="t-capitales">Faire-part</p>
           <div class="fiche__fp">
             <div class="fiche__qr"><QrInvite :jeton="invite.jeton" :taille="96" /></div>
@@ -163,7 +170,7 @@ async function regenerer() {
           <button type="button" class="fiche__petit-lien" @click="regenerer">Faire-part perdu ? Créer un nouveau lien</button>
         </section>
 
-        <section class="fiche__bloc">
+        <section v-if="!invite.estMarie" class="fiche__bloc">
           <div class="ligne">
             <p class="t-capitales pousse">Réponse</p>
             <NuxtLink :to="`/mariage/reponses?saisie=${invite.id}`" class="fiche__petit-lien">{{ invite.reponse ? 'Corriger' : 'Saisir une réponse reçue' }}</NuxtLink>
@@ -195,7 +202,7 @@ async function regenerer() {
     </form>
 
     <template #pied>
-      <MBouton v-if="invite" variante="danger" taille="petit" icone="poubelle" @click="retirer">Retirer</MBouton>
+      <MBouton v-if="invite && !invite.estMarie" variante="danger" taille="petit" icone="poubelle" @click="retirer">Retirer</MBouton>
       <span class="pousse" />
       <MBouton v-if="lEstNouveau" variante="trait" :disabled="lCharge" @click="enregistrerEtSuivant">Ajouter et suivant</MBouton>
       <MBouton :charge="lCharge" :disabled="!lModifie" @click="enregistrer()">{{ lEstNouveau ? 'Ajouter' : 'Enregistrer' }}</MBouton>
@@ -221,5 +228,8 @@ async function regenerer() {
 .fiche__reponses dt { color: var(--terre); }
 .fiche__reponses dd { margin: 0; }
 .fiche__mot { margin: 0; font-family: var(--f-titre); font-style: italic; font-size: 18px; color: var(--encre); padding: 10px 0 0; }
+.fiche__temoin { font-size: 15px; }
+.fiche__temoin .m-icone { color: var(--sauge-fonce); margin-right: 2px; }
+.fiche__maries { font-family: var(--f-titre); font-style: italic; font-size: 16px; color: var(--sauge-fonce); line-height: 1.4; padding-top: 2px; }
 .fiche__table { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 </style>

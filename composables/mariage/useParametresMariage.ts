@@ -18,7 +18,7 @@ export interface ParametresMariage {
 const mDefauts: ParametresMariage = {
   maries: { prenom1: 'Florian', nom1: 'GUERRIN', prenom2: 'Lisa', nom2: 'RAVAGLI' },
   date: null, heure: null, lieux: [], dateLimiteReponse: null, reponsesOuvertes: true, budgetTotal: null,
-  typesInvite: ['Famille', 'Amis', 'Témoins', 'Collègues'],
+  typesInvite: ['Famille', 'Amis', 'Collègues', 'Voisins'],
 }
 
 export function useParametresMariage() {
