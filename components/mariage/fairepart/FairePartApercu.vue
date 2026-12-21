@@ -3,6 +3,8 @@
 // Aperçu en direct du studio : recto, verso, enveloppe (fermée / ouverte), page invité sur téléphone.
 import { avecPrenom, composerFairePart, FP_INVITE_EXEMPLE, type FairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
 import type { DonneesInvitation, QuestionMariage, ReponseFairePart } from '~/composables/mariage/useFairePartQuestions'
+import type { ElementCarte } from '~/composables/mariage/useFairePart'
+import { FP_FORMATS } from '~/composables/mariage/useFairePartStyle'
 
 type VueApercu = 'recto' | 'verso' | 'enveloppe' | 'telephone'
 const props = defineProps<{ fp: FairePart; mariage: MariagePourFairePart; questions: QuestionMariage[] }>()
@@ -11,6 +13,16 @@ const lVue = defineModel<VueApercu>('vue', { default: 'recto' })
 const lC = computed(() => composerFairePart(props.fp, props.mariage))
 const lEnveloppeOuverte = ref(false)
 const lCle = ref(0)  // remonte l'aperçu téléphone (rejouer l'ouverture)
+// Onglet « Page invité » : section éditée, montrée dans le téléphone (page déjà ouverte)
+const lFocusPage = useState<string | null>('fp-focus-page', () => null)
+// Recto / verso : les éléments libres se manipulent directement sur la carte.
+const lSelection = useSelectionElement()
+function majElement(pE: ElementCarte) {
+  const lI = props.fp.elements.findIndex((pX) => pX.id === pE.id)
+  if (lI >= 0) props.fp.elements.splice(lI, 1, pE)
+}
+const lFormat = computed(() => FP_FORMATS[props.fp.format] ?? FP_FORMATS.portrait)
+const lDecoupe = computed(() => ['frange', 'timbre', 'ticket'].includes(props.fp.cadre))
 
 const lDonnees = computed<DonneesInvitation>(() => ({
   invite: FP_INVITE_EXEMPLE, mariage: props.mariage, fairePart: props.fp,
@@ -36,30 +48,22 @@ const mVues: { valeur: VueApercu; libelle: string }[] = [
 
     <div class="fpa__table" :class="`fpa__table--${lVue}`">
       <template v-if="lVue === 'recto' || lVue === 'verso'">
-        <div class="fpa__carte" :key="lVue"><FairePartCarte :fp="fp" :mariage="mariage" :face="lVue" /></div>
-        <p class="fpa__legende">Carte 127 × 178 mm (5 × 7 pouces)<template v-if="lVue === 'verso'"> · chaque invité reçoit son propre QR code</template></p>
+        <div :key="lVue" class="fpa__carte" :class="[`fpa__carte--${fp.format}`, { 'fpa__carte--decoupe': lDecoupe }]">
+          <FairePartCarte :fp="fp" :mariage="mariage" :face="lVue" editable :selection="lSelection" @update:selection="lSelection = $event" @element="majElement" />
+        </div>
+        <p class="fpa__legende">{{ lFormat.libelle }} · {{ lFormat.detail }}<template v-if="lVue === 'verso'"> · chaque invité reçoit son propre QR code</template></p>
       </template>
 
       <template v-else-if="lVue === 'enveloppe'">
-        <div class="fpa__enveloppe">
-          <FairePartEnveloppe
-            :couleur="fp.enveloppe.couleur" :doublure="fp.enveloppe.doublure" :cire="fp.enveloppe.cachet"
-            :lettres="lC.monogramme" :destinataire="avecPrenom(fp.textes.destinataire, FP_INVITE_EXEMPLE.prenom)"
-            :ouverte="lEnveloppeOuverte" interactive @ouvrir="lEnveloppeOuverte = true"
-          >
-            <FairePartCarte :fp="fp" :mariage="mariage" />
-          </FairePartEnveloppe>
-        </div>
-        <MBouton variante="discret" taille="petit" :icone="lEnveloppeOuverte ? 'enveloppeOuverte' : 'fairepart'" @click="lEnveloppeOuverte = !lEnveloppeOuverte">
-          {{ lEnveloppeOuverte ? 'Refermer' : 'Ouvrir pour voir la doublure' }}
-        </MBouton>
+        <!-- enveloppe : recto, dos, ouverte, et la mise en scène choisie (composant de l'onglet Enveloppe) -->
+        <FairePartEnveloppeApercu :fp="fp" :mariage="mariage" />
       </template>
 
       <template v-else>
         <div class="fpa__telephone">
           <p class="fpa__adresse"><MIcone nom="lien" :taille="12" />florian-guerrin.fr/m/…</p>
           <div class="fpa__ecran carnet">
-            <FairePartInvitation :key="lCle" :donnees="lDonnees" apercu :envoyer="envoyerFactice" />
+            <FairePartInvitation :key="lCle" :donnees="lDonnees" apercu :envoyer="envoyerFactice" :deja-ouverte="!!lFocusPage && lCle === 0" :focus="lFocusPage" />
           </div>
         </div>
         <MBouton variante="discret" taille="petit" icone="rotation" @click="lCle++">Rejouer l’ouverture</MBouton>
@@ -76,6 +80,10 @@ const mVues: { valeur: VueApercu; libelle: string }[] = [
   min-height: 560px; justify-content: center;
 }
 .fpa__carte { width: min(100%, 430px); box-shadow: 0 1px 0 rgba(90, 63, 46, 0.08), 0 22px 36px -24px rgba(51, 37, 27, 0.55); animation: carnet-monte 260ms ease both; }
+.fpa__carte--paysage { width: min(100%, 580px); }
+.fpa__carte--carre { width: min(100%, 470px); }
+.fpa__carte--allonge { width: min(100%, 300px); }
+.fpa__carte--decoupe { box-shadow: none; filter: drop-shadow(0 1px 0 rgba(90, 63, 46, 0.1)) drop-shadow(0 12px 14px rgba(51, 37, 27, 0.22)); }
 .fpa__legende { margin: 0; font-size: 12.5px; color: var(--terre); text-align: center; }
 .fpa__enveloppe { width: min(100%, 470px); margin-top: 150px; margin-bottom: 10px; }
 .fpa__telephone {

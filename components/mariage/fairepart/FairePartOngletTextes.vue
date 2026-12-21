@@ -3,12 +3,15 @@
 // Studio, onglet « Textes » : formules, prénoms, message, mentions, remerciements, programme de la journée.
 // Date, heure et lieux viennent des Réglages (partagés avec tout le carnet) : rappelés ici, pas édités.
 import { composerFairePart, type FairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
+import { FP_ANNONCES, FP_CITATIONS, FP_INVITATIONS, FP_MESSAGES, FP_TENUES } from '~/composables/mariage/useFairePartTextes'
 
 const props = defineProps<{ fp: FairePart; mariage: MariagePourFairePart }>()
 const lC = computed(() => composerFairePart(props.fp, props.mariage))
 
-const mAnnonces = ['Avec la joie de leurs familles', 'Ont la joie de vous annoncer leur mariage', 'Entourés de leurs familles', 'Parce que l’amour se fête à plusieurs']
-const mInvitations = ['vous invitent à célébrer leur mariage', 'seraient heureux de vous compter parmi eux', 'vous convient à la célébration de leur union', 'se marient, et voudraient vous y voir']
+function citation(pT: string) {
+  const lC = FP_CITATIONS.find((pX) => pX.texte === pT)
+  if (lC) { props.fp.textes.citation = lC.texte; props.fp.textes.citationAuteur = lC.auteur }
+}
 
 const lLieux = computed(() => [{ valeur: null, libelle: 'Sans lieu' }, ...props.mariage.lieux.map((pL) => ({ valeur: pL.id, libelle: pL.nom ? `${pL.titre} — ${pL.nom}` : `${pL.titre} (à préciser)` }))])
 function ajouterEtape() {
@@ -34,19 +37,29 @@ function deplacer(pI: number, pD: number) {
     <section class="fpx-bloc">
       <h3 class="fpx-titre">Le recto</h3>
       <MChamp v-model="fp.textes.annonce" libelle="Formule d’annonce" placeholder="Laisser vide pour ne rien écrire" />
-      <div class="fpx-suggestions"><button v-for="lS in mAnnonces" :key="lS" type="button" @click="fp.textes.annonce = lS">{{ lS }}</button></div>
+      <FairePartIdees :idees="FP_ANNONCES" @choisir="fp.textes.annonce = $event" />
       <div class="grille-2">
         <MChamp v-model="fp.textes.prenom1" libelle="Premier prénom" :placeholder="mariage.maries?.prenom1" />
         <MChamp v-model="fp.textes.prenom2" libelle="Second prénom" :placeholder="mariage.maries?.prenom2" />
       </div>
       <MChamp v-model="fp.textes.monogramme" libelle="Initiales du monogramme" :placeholder="`${lC.monogramme[0]} & ${lC.monogramme[1]}`" aide="Sur la carte, le cachet de cire et l’enveloppe." />
       <MChamp v-model="fp.textes.invitation" type="textarea" :lignes="2" libelle="Phrase d’invitation" />
-      <div class="fpx-suggestions"><button v-for="lS in mInvitations" :key="lS" type="button" @click="fp.textes.invitation = lS">{{ lS }}</button></div>
+      <FairePartIdees :idees="FP_INVITATIONS" @choisir="fp.textes.invitation = $event" />
     </section>
 
     <section class="fpx-bloc">
       <h3 class="fpx-titre">Le verso</h3>
       <MChamp v-model="fp.textes.message" type="textarea" :lignes="3" libelle="Message personnel" aide="Au verso et sur la page en ligne." />
+      <FairePartIdees :idees="FP_MESSAGES" @choisir="fp.textes.message = $event" />
+      <MChamp v-model="fp.textes.citation" type="textarea" :lignes="2" libelle="Citation ou vers (facultatif)" />
+      <FairePartIdees :idees="FP_CITATIONS.map((pC) => pC.texte)" :visibles="2" @choisir="citation" />
+      <div class="grille-2">
+        <MChamp v-model="fp.textes.citationAuteur" libelle="Auteur" compact />
+        <MListe v-model="fp.verso.citation" :options="[{ valeur: 'verso', libelle: 'Au verso' }, { valeur: 'recto', libelle: 'Au recto' }, { valeur: 'aucune', libelle: 'Ne pas l’afficher' }]" libelle="Place" compact />
+      </div>
+      <MChamp v-model="fp.textes.dressCode" libelle="Tenue (dress code)" placeholder="Laisser vide pour ne rien écrire" />
+      <FairePartIdees :idees="FP_TENUES" :visibles="2" @choisir="fp.textes.dressCode = $event" />
+      <MChamp v-model="fp.textes.hashtag" libelle="Mot-dièse pour les photos" placeholder="#FlorianEtLisa2027" />
       <MChamp v-model="fp.textes.mentionReponse" libelle="Mention de réponse" aide="{date} sera remplacé par la date limite." />
       <MChamp v-model="fp.textes.mentionSansDate" libelle="Mention sans date limite" />
     </section>

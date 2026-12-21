@@ -1,63 +1,66 @@
 <script setup lang="ts">
 // Auteur : GUERRINF - Florian Guerrin
-// Studio, onglet « Modèle » : mise en page (vignettes rendues en vrai), police des prénoms,
-// papier, encre, éléments affichés. Le modèle `fp` est un objet réactif partagé, modifié sur place.
-import { FP_ENCRES, FP_MODELES, FP_PAPIERS, FP_POLICES, type FairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
+// Studio, onglet « Mise en page » : format de la carte et modèle (vignettes rendues avec vos couleurs
+// et vos polices, filtres par famille, recherche). Choisir un modèle applique sa recette
+// (cadre, ornements, monogramme, écriture de la date) sans toucher aux couleurs ni aux textes.
+import { appliquerModele, type FairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
+import { FP_FORMATS, FP_MODELES, type FormatCarte, type ModeleCarte } from '~/composables/mariage/useFairePartStyle'
 
 const props = defineProps<{ fp: FairePart; mariage: MariagePourFairePart }>()
 
-const lPapiers = computed(() => Object.entries(FP_PAPIERS).map(([lV, lP]) => ({ valeur: lV, libelle: lP.libelle, fond: lP.fond })))
-const lEncres = computed(() => Object.entries(FP_ENCRES).map(([lV, lE]) => ({ valeur: lV, libelle: lE.libelle, fond: FP_PAPIERS[props.fp.papier].fond, trait: lE.texte })))
-// Vignette : le modèle actuel, avec seulement la mise en page changée.
-const variante = (pModele: FairePart['modele']): FairePart => ({ ...props.fp, modele: pModele })
-const lDateEnLettresUtile = computed(() => props.fp.modele === 'classique' || props.fp.modele === 'gravure')
+const mFamilles: { valeur: string; libelle: string; modeles: ModeleCarte[] }[] = [
+  { valeur: 'tous', libelle: 'Tous', modeles: [] },
+  { valeur: 'classiques', libelle: 'Classiques', modeles: ['classique', 'gravure', 'blason', 'arche', 'artdeco'] },
+  { valeur: 'botaniques', libelle: 'Botaniques', modeles: ['botanique', 'aquarelle', 'provence', 'champetre', 'lorraine', 'mediterranee', 'boheme'] },
+  { valeur: 'modernes', libelle: 'Modernes', modeles: ['minimal', 'typographique', 'editorial', 'artdeco', 'arche'] },
+  { valeur: 'fantaisie', libelle: 'Fantaisie', modeles: ['retro', 'polaroid', 'boheme', 'typographique'] },
+]
+const lFamille = ref('tous')
+const lRecherche = ref('')
+const lModeles = computed(() => {
+  const lF = mFamilles.find((pF) => pF.valeur === lFamille.value)
+  const lQ = normaliser(lRecherche.value)
+  return FP_MODELES.filter((pM) => (lFamille.value === 'tous' || lF?.modeles.includes(pM.id)) && (!lQ || normaliser(`${pM.nom} ${pM.description}`).includes(lQ)))
+})
+const variante = (pId: ModeleCarte) => appliquerModele(props.fp, pId)
+function choisir(pId: ModeleCarte) { Object.assign(props.fp, appliquerModele(props.fp, pId)) }
+const lFormats = Object.entries(FP_FORMATS) as [FormatCarte, (typeof FP_FORMATS)[FormatCarte]][]
 </script>
 
 <template>
   <div class="fpo">
     <fieldset class="fpo-bloc">
-      <legend class="t-capitales">Mise en page</legend>
+      <legend class="t-capitales">Format</legend>
+      <div class="fpo-formats" role="radiogroup" aria-label="Format">
+        <button
+          v-for="[lId, lF] in lFormats" :key="lId" type="button" role="radio" class="fpo-format"
+          :class="{ 'fpo-format--choisi': fp.format === lId }" :aria-checked="fp.format === lId" @click="fp.format = lId"
+        >
+          <span class="fpo-format__boite"><i :style="{ width: `${(lF.l / Math.max(lF.l, lF.h)) * 30}px`, height: `${(lF.h / Math.max(lF.l, lF.h)) * 30}px` }" /></span>
+          <span class="fpo-format__nom">{{ lF.libelle }}</span>
+          <span class="fpo-format__detail">{{ lF.detail }}</span>
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset class="fpo-bloc">
+      <legend class="t-capitales">Mise en page <span class="fpo-compte">{{ FP_MODELES.length }} modèles</span></legend>
+      <div class="fpo-filtres">
+        <div class="fpo-puces" role="tablist">
+          <button v-for="lF in mFamilles" :key="lF.valeur" type="button" class="fpo-puce" :class="{ 'fpo-puce--active': lFamille === lF.valeur }" @click="lFamille = lF.valeur">{{ lF.libelle }}</button>
+        </div>
+        <MChamp v-model="lRecherche" compact placeholder="Chercher : arche, lavande, carte postale…"><template #avant><MIcone nom="recherche" :taille="15" /></template></MChamp>
+      </div>
       <div class="fpo-modeles" role="radiogroup" aria-label="Mise en page">
         <button
-          v-for="lM in FP_MODELES" :key="lM.valeur" type="button" role="radio" class="fpo-modele"
-          :class="{ 'fpo-modele--choisi': fp.modele === lM.valeur }" :aria-checked="fp.modele === lM.valeur"
-          @click="fp.modele = lM.valeur"
+          v-for="lM in lModeles" :key="lM.id" type="button" role="radio" class="fpo-modele"
+          :class="{ 'fpo-modele--choisi': fp.modele === lM.id }" :aria-checked="fp.modele === lM.id" @click="choisir(lM.id)"
         >
-          <span class="fpo-modele__vignette" aria-hidden="true"><FairePartCarte :fp="variante(lM.valeur)" :mariage="mariage" /></span>
-          <span class="fpo-modele__nom">{{ lM.libelle }}</span>
+          <span class="fpo-modele__vignette" aria-hidden="true"><FairePartCarte :fp="variante(lM.id)" :mariage="mariage" /></span>
+          <span class="fpo-modele__nom">{{ lM.nom }}</span>
           <span class="fpo-modele__desc">{{ lM.description }}</span>
         </button>
-      </div>
-    </fieldset>
-
-    <fieldset class="fpo-bloc">
-      <legend class="t-capitales">Écriture des prénoms</legend>
-      <div class="fpo-polices" role="radiogroup" aria-label="Écriture des prénoms">
-        <button
-          v-for="lP in FP_POLICES" :key="lP.valeur" type="button" role="radio" class="fpo-police"
-          :class="[`fpo-police--${lP.valeur}`, { 'fpo-police--choisie': fp.police === lP.valeur }]" :aria-checked="fp.police === lP.valeur"
-          @click="fp.police = lP.valeur"
-        >
-          <span class="fpo-police__exemple">{{ mariage.maries?.prenom2 || 'Lisa' }}</span>
-          <span class="fpo-police__nom">{{ lP.libelle }}</span>
-        </button>
-      </div>
-    </fieldset>
-
-    <FairePartNuancier v-model="fp.papier" libelle="Papier" :options="lPapiers" />
-    <FairePartNuancier v-model="fp.encre" libelle="Encre" :options="lEncres" />
-
-    <fieldset class="fpo-bloc">
-      <legend class="t-capitales">Sur la carte</legend>
-      <div class="fpo-interrupteurs">
-        <MInterrupteur v-if="fp.modele === 'classique'" v-model="fp.afficher.monogramme" libelle="Monogramme couronné" />
-        <MInterrupteur v-model="fp.afficher.nomsDeFamille" libelle="Noms de famille sous les prénoms" />
-        <MInterrupteur v-if="lDateEnLettresUtile" v-model="fp.afficher.dateEnLettres" libelle="Date et heure en toutes lettres" />
-        <MInterrupteur v-model="fp.afficher.heure" libelle="Heure de la cérémonie" />
-        <MInterrupteur v-model="fp.afficher.lieu" libelle="Lieu de la cérémonie au recto" />
-        <MInterrupteur v-model="fp.afficher.programme" libelle="Programme au verso" />
-        <MInterrupteur v-model="fp.afficher.message" libelle="Message personnel" />
-        <MInterrupteur v-model="fp.afficher.mentionReponse" libelle="Mention « Réponse souhaitée avant… »" />
+        <p v-if="!lModeles.length" class="fpo-vide t-italique">Aucun modèle ne correspond.</p>
       </div>
     </fieldset>
   </div>
@@ -66,7 +69,20 @@ const lDateEnLettresUtile = computed(() => props.fp.modele === 'classique' || pr
 <style scoped>
 .fpo { display: flex; flex-direction: column; gap: 28px; }
 .fpo-bloc { border: 0; padding: 0; margin: 0; min-width: 0; }
-.fpo-bloc legend { padding: 0; margin-bottom: 10px; }
+.fpo-bloc legend { padding: 0; margin-bottom: 10px; display: flex; gap: 8px; align-items: baseline; }
+.fpo-compte { font-size: 11px; letter-spacing: 0.04em; text-transform: none; color: var(--sable); font-weight: 400; }
+.fpo-formats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.fpo-format { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; background: none; border: 1px solid transparent; border-radius: var(--r); color: var(--terre); }
+.fpo-format:hover { border-color: var(--lin); background: var(--papier-clair); }
+.fpo-format--choisi { border-color: var(--encre); background: var(--papier-clair); color: var(--encre); }
+.fpo-format__boite { width: 34px; height: 34px; display: grid; place-items: center; }
+.fpo-format__boite i { display: block; border: 1px solid currentColor; background: var(--papier-clair); box-shadow: 1px 1px 0 var(--lin-fonce); }
+.fpo-format__nom { font-size: 12.5px; font-weight: 500; }
+.fpo-format__detail { font-size: 10px; color: var(--sable); text-align: center; line-height: 1.2; }
+.fpo-filtres { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.fpo-puces { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.fpo-puce { background: none; border: 0; border-bottom: 1.5px solid transparent; padding: 4px 0; font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--terre); font-weight: 500; }
+.fpo-puce--active { color: var(--encre); border-bottom-color: var(--brun); }
 .fpo-modeles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .fpo-modele { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 8px 8px 10px; text-align: left; background: none; border: 1px solid transparent; border-radius: var(--r); color: var(--encre); transition: border-color var(--transition), background var(--transition); }
 .fpo-modele:hover { background: var(--papier-clair); border-color: var(--lin); }
@@ -74,15 +90,6 @@ const lDateEnLettresUtile = computed(() => props.fp.modele === 'classique' || pr
 .fpo-modele__vignette { display: block; pointer-events: none; margin-bottom: 6px; box-shadow: 0 1px 0 rgba(90, 63, 46, 0.08), 0 10px 16px -12px rgba(51, 37, 27, 0.5); }
 .fpo-modele__nom { font-family: var(--f-titre); font-size: 18px; font-weight: 500; line-height: 1.1; }
 .fpo-modele__desc { font-size: 12px; color: var(--terre); line-height: 1.35; }
-
-.fpo-polices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.fpo-police { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 82px; padding: 8px 4px; background: var(--papier-clair); border: 1px solid var(--lin); border-radius: var(--r); color: var(--encre); }
-.fpo-police:hover { border-color: var(--lin-fonce); }
-.fpo-police--choisie { border-color: var(--encre); box-shadow: inset 0 0 0 1px var(--encre); }
-.fpo-police__exemple { line-height: 1; white-space: nowrap; }
-.fpo-police--script .fpo-police__exemple { font-family: 'Pinyon Script', var(--f-titre); font-size: 30px; }
-.fpo-police--romaine .fpo-police__exemple { font-family: var(--f-titre); font-style: italic; font-size: 30px; }
-.fpo-police--capitales .fpo-police__exemple { font-family: var(--f-titre); font-weight: 500; font-size: 18px; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 4px; }
-.fpo-police__nom { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--terre); }
-.fpo-interrupteurs { display: flex; flex-direction: column; gap: 13px; }
+.fpo-vide { grid-column: 1 / -1; color: var(--terre); }
+@media (max-width: 720px) { .fpo-formats { grid-template-columns: repeat(3, 1fr); } }
 </style>

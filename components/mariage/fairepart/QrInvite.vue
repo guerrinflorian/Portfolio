@@ -11,14 +11,15 @@ const props = withDefaults(defineProps<{
   encre?: string           // couleur des modules
   marge?: number           // zone de silence, en modules (2 suffit sur papier clair)
   pleine?: boolean
-}>(), { taille: 120, encre: '#4a3426', marge: 2, pleine: false })
+  niveau?: 'L' | 'M' | 'Q' | 'H' // correction d'erreur : H si un monogramme masque le centre
+}>(), { taille: 120, encre: '#4a3426', marge: 2, pleine: false, niveau: 'M' })
 
 const { lien } = useLienInvitation()
 
 const lTrace = computed(() => {
   if (!props.jeton) return null
   try {
-    const lQr = QRCode.create(lien(props.jeton), { errorCorrectionLevel: 'M' })
+    const lQr = QRCode.create(lien(props.jeton), { errorCorrectionLevel: props.niveau })
     const lTaille: number = lQr.modules.size
     const lDonnees: ArrayLike<number> = lQr.modules.data
     let lChemin = ''

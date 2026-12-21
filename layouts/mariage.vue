@@ -7,7 +7,12 @@ import '~/assets/mariage/mariage.css'
 useHead({
   htmlAttrs: { class: 'carnet-racine' },
   title: 'Carnet de mariage',
-  meta: [{ name: 'robots', content: 'noindex, nofollow' }, { name: 'theme-color', content: '#f3ece0' }],
+  link: [
+    // Le carnet s'installe comme une application à part (écran d'accueil du téléphone)
+    { key: 'manifest', rel: 'manifest', href: '/mariage/carnet.webmanifest' },
+    { key: 'apple-touch-icon', rel: 'apple-touch-icon', sizes: '180x180', href: '/mariage/apple-touch-icon.png' },
+  ],
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }, { name: 'theme-color', content: '#ebe2d3' }, { name: 'apple-mobile-web-app-capable', content: 'yes' }, { name: 'mobile-web-app-capable', content: 'yes' }, { name: 'apple-mobile-web-app-title', content: 'Carnet F&L' }, { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }],
 })
 
 const lRoute = useRoute()
@@ -54,6 +59,15 @@ watch(utilisateur, async (pU) => {
   if (pU) { try { await chargerParametres() } catch { /* */ } demarrer() } else arreter()
 })
 onBeforeUnmount(arreter)
+
+// Recherche globale : Ctrl+K / ⌘K
+const lRechercheOuverte = ref(false)
+function raccourci(pE: KeyboardEvent) {
+  if ((pE.ctrlKey || pE.metaKey) && pE.key.toLowerCase() === 'k') { pE.preventDefault(); lRechercheOuverte.value = !lRechercheOuverte.value }
+}
+const lMac = ref(false)
+onMounted(() => { window.addEventListener('keydown', raccourci); lMac.value = /Mac|iPhone|iPad/.test(navigator.platform) })
+onBeforeUnmount(() => window.removeEventListener('keydown', raccourci))
 </script>
 
 <template>
@@ -73,6 +87,10 @@ onBeforeUnmount(arreter)
         </template>
         <NuxtLink v-else to="/mariage/reglages" class="m-sommaire__compte m-sommaire__compte--lien">Fixer la date</NuxtLink>
       </div>
+
+      <button type="button" class="m-chercher" @click="lRechercheOuverte = true">
+        <MIcone nom="recherche" :taille="15" /><span class="pousse">Chercher…</span><kbd>{{ lMac ? '⌘' : 'Ctrl' }} K</kbd>
+      </button>
 
       <nav class="m-intercalaires" aria-label="Sommaire">
         <NuxtLink
@@ -102,6 +120,7 @@ onBeforeUnmount(arreter)
     <header class="m-bandeau seulement-mobile">
       <NuxtLink to="/mariage" class="m-bandeau__mono">{{ maries.prenom1.charAt(0) }}<i>&amp;</i>{{ maries.prenom2.charAt(0) }}</NuxtLink>
       <span v-if="lDateGravee" class="m-bandeau__date">{{ joursRestants && joursRestants > 0 ? `J − ${joursRestants}` : lDateGravee }}</span>
+      <button type="button" class="m-cloche" title="Chercher" @click="lRechercheOuverte = true"><MIcone nom="recherche" :taille="20" /></button>
       <button type="button" class="m-cloche" :class="{ 'm-cloche--active': nonLus > 0 }" title="Nouvelles" @click="lNotifsOuvertes = true">
         <MIcone nom="cloche" :taille="20" /><sup v-if="nonLus > 0">{{ nonLus }}</sup>
       </button>
@@ -144,6 +163,7 @@ onBeforeUnmount(arreter)
     </MTiroir>
 
     <MPanneauActivite :ouvert="lNotifsOuvertes" @fermer="lNotifsOuvertes = false" />
+    <MRecherche :ouvert="lRechercheOuverte" @fermer="lRechercheOuverte = false" />
     <MToasts />
     <MConfirmation />
   </div>
@@ -168,6 +188,9 @@ onBeforeUnmount(arreter)
 .m-sommaire__compte b { font-weight: 500; color: var(--sauge-fonce); }
 .m-sommaire__compte--lien { font-family: var(--f-titre); font-style: italic; font-size: 16px; color: var(--brun); }
 
+.m-chercher { display: flex; align-items: center; gap: 9px; margin: -8px 22px 18px 0; padding: 7px 10px; background: rgba(250, 246, 238, 0.55); border: 1px solid var(--lin); border-radius: var(--r); font: inherit; font-size: 13.5px; color: var(--terre); text-align: left; }
+.m-chercher:hover { border-color: var(--lin-fonce); color: var(--encre); }
+.m-chercher kbd { font: 10.5px var(--f-texte); letter-spacing: 0.04em; color: var(--sable); }
 .m-intercalaires { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
 .m-intercalaire {
   display: flex; align-items: baseline; gap: 12px; text-decoration: none;

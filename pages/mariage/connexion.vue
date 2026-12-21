@@ -4,7 +4,16 @@
 import '~/assets/mariage/mariage.css'
 
 definePageMeta({ layout: false })
-useHead({ htmlAttrs: { class: 'carnet-racine' }, title: 'Carnet de mariage', meta: [{ name: 'robots', content: 'noindex, nofollow' }] })
+useHead({
+  htmlAttrs: { class: 'carnet-racine' },
+  title: 'Carnet de mariage',
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }, { name: 'apple-mobile-web-app-capable', content: 'yes' }, { name: 'apple-mobile-web-app-title', content: 'Carnet F&L' }, { name: 'theme-color', content: '#f3ece0' }],
+  link: [
+    // Le carnet s'installe comme une application à part (écran d'accueil du téléphone)
+    { key: 'manifest', rel: 'manifest', href: '/mariage/carnet.webmanifest' },
+    { key: 'apple-touch-icon', rel: 'apple-touch-icon', sizes: '180x180', href: '/mariage/apple-touch-icon.png' },
+  ],
+})
 
 const lRoute = useRoute()
 const { connexion, verifier } = useSessionMariage()

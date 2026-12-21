@@ -1,0 +1,16 @@
+{
+  "name": "Carnet de mariage — Florian & Lisa",
+  "short_name": "Carnet F&L",
+  "description": "Notre carnet de mariage : invités, plan de table, faire-part, budget, prestataires et tâches.",
+  "lang": "fr",
+  "start_url": "/mariage",
+  "scope": "/mariage",
+  "display": "standalone",
+  "background_color": "#f3ece0",
+  "theme_color": "#ebe2d3",
+  "icons": [
+    { "src": "/mariage/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/mariage/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/mariage/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Auteur : GUERRINF - Florian Guerrin
-// IV. Faire-part — le studio : éditeur à gauche (Modèle, Textes, Images, Enveloppe, Questions),
+// IV. Faire-part — le studio : éditeur à gauche, en trois chapitres (La carte · Contenu · En ligne),
 // aperçu en direct à droite. Chaque modification est enregistrée d'elle-même, sans bouton,
 // quelques instants après la dernière frappe (parametres.fairePart, voir docs/FAIRE-PART.md).
 import { fairePartPourEnregistrement, fusionnerFairePart, type FairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
@@ -13,14 +13,17 @@ const { liste: lQuestions, charger: chargerQuestions } = useQuestionsMariage()
 const lApi = useApiMariage()
 const { erreur } = useToast()
 
-type Onglet = 'modele' | 'textes' | 'images' | 'enveloppe' | 'questions'
+type Onglet = 'ambiances' | 'modele' | 'couleurs' | 'typo' | 'decor' | 'finitions' | 'textes' | 'images' | 'elements' | 'verso' | 'enveloppe' | 'page' | 'questions'
 type Vue = 'recto' | 'verso' | 'enveloppe' | 'telephone'
-const lOnglet = ref<Onglet>('modele')
+const lOnglet = ref<Onglet>('ambiances')
 const lVue = ref<Vue>('recto')
 const lApercuMobile = ref(false)
 
 const lFp = ref<FairePart | null>(null)
 const lErreurChargement = ref('')
+// Annuler / rétablir (boutons + Ctrl+Z / Ctrl+Maj+Z) ; élément libre sélectionné dans l'aperçu.
+const { annuler, retablir, peutAnnuler, peutRetablir } = useFairePartHistorique(lFp)
+const lSelectionElement = useSelectionElement()
 
 const lMariage = computed<MariagePourFairePart>(() => ({
   maries: parametres.value.maries, date: parametres.value.date, heure: parametres.value.heure,
@@ -84,14 +87,25 @@ const lLibelleEtat = computed(() => ({
 // L'aperçu suit l'onglet : l'enveloppe pour l'enveloppe, le téléphone pour les questions.
 watch(lOnglet, (pO) => {
   if (pO === 'enveloppe') lVue.value = 'enveloppe'
-  else if (pO === 'questions') lVue.value = 'telephone'
+  else if (pO === 'questions' || pO === 'page') lVue.value = 'telephone'
+  else if (pO === 'verso') lVue.value = 'verso'
   else if (lVue.value === 'enveloppe' || lVue.value === 'telephone') lVue.value = 'recto'
+  if (pO !== 'elements') lSelectionElement.value = null
 })
 
-const mOnglets: { valeur: Onglet; libelle: string }[] = [
-  { valeur: 'modele', libelle: 'Modèle' }, { valeur: 'textes', libelle: 'Textes' }, { valeur: 'images', libelle: 'Images' },
-  { valeur: 'enveloppe', libelle: 'Enveloppe' }, { valeur: 'questions', libelle: 'Questions' },
+// Trois chapitres, chacun ses onglets (l'onglet « Page invité » est ajouté par la partie enveloppe / page).
+const mChapitres: { id: string; libelle: string; onglets: { valeur: Onglet; libelle: string }[] }[] = [
+  { id: 'carte', libelle: 'La carte', onglets: [
+    { valeur: 'ambiances', libelle: 'Ambiances' }, { valeur: 'modele', libelle: 'Modèle' }, { valeur: 'couleurs', libelle: 'Couleurs' },
+    { valeur: 'typo', libelle: 'Polices' }, { valeur: 'decor', libelle: 'Décor' }, { valeur: 'finitions', libelle: 'Finitions' },
+  ] },
+  { id: 'contenu', libelle: 'Contenu', onglets: [
+    { valeur: 'textes', libelle: 'Textes' }, { valeur: 'images', libelle: 'Photo & images' }, { valeur: 'elements', libelle: 'Éléments' }, { valeur: 'verso', libelle: 'Verso' },
+  ] },
+  { id: 'enligne', libelle: 'En ligne', onglets: [{ valeur: 'enveloppe', libelle: 'Enveloppe' }, { valeur: 'page', libelle: 'Page invité' }, { valeur: 'questions', libelle: 'Questions' }] },
 ]
+const lChapitre = computed(() => mChapitres.find((pC) => pC.onglets.some((pO) => pO.valeur === lOnglet.value)) ?? mChapitres[0])
+function ouvrirChapitre(pId: string) { const lC = mChapitres.find((pX) => pX.id === pId); if (lC && lC.id !== lChapitre.value.id) lOnglet.value = lC.onglets[0].valeur }
 const lQuestionsActives = computed(() => lQuestions.value.filter((pQ) => pQ.active).sort((pA, pB) => pA.ordre - pB.ordre))
 </script>
 
@@ -118,12 +132,28 @@ const lQuestionsActives = computed(() => lQuestions.value.filter((pQ) => pQ.acti
 
     <div v-else class="fps-atelier apparait">
       <section class="fps-editeur" aria-label="Réglages du faire-part">
-        <div class="fps-onglets"><MSegment v-model="lOnglet" :options="mOnglets" /></div>
+        <div class="fps-onglets">
+          <div class="fps-chapitres">
+            <button v-for="lC in mChapitres" :key="lC.id" type="button" class="fps-chapitre" :class="{ 'fps-chapitre--actif': lC.id === lChapitre.id }" @click="ouvrirChapitre(lC.id)">{{ lC.libelle }}</button>
+            <span class="pousse" />
+            <MBoutonIcone icone="annuler" titre="Annuler (Ctrl+Z)" :taille="30" :disabled="!peutAnnuler" @click="annuler" />
+            <MBoutonIcone icone="rotation" titre="Rétablir (Ctrl+Maj+Z)" :taille="30" :disabled="!peutRetablir" @click="retablir" />
+          </div>
+          <MSegment v-model="lOnglet" :options="lChapitre.onglets" />
+        </div>
         <div class="fps-panneau">
-          <FairePartOngletModele v-if="lOnglet === 'modele'" :fp="lFp" :mariage="lMariage" />
+          <FairePartOngletAmbiances v-if="lOnglet === 'ambiances'" :fp="lFp" :mariage="lMariage" />
+          <FairePartOngletModele v-else-if="lOnglet === 'modele'" :fp="lFp" :mariage="lMariage" />
+          <FairePartOngletCouleurs v-else-if="lOnglet === 'couleurs'" :fp="lFp" />
+          <FairePartOngletTypo v-else-if="lOnglet === 'typo'" :fp="lFp" :mariage="lMariage" />
+          <FairePartOngletDecor v-else-if="lOnglet === 'decor'" :fp="lFp" />
+          <FairePartOngletFinitions v-else-if="lOnglet === 'finitions'" :fp="lFp" />
+          <FairePartOngletElements v-else-if="lOnglet === 'elements'" :fp="lFp" :face="lVue === 'verso' ? 'verso' : 'recto'" />
+          <FairePartOngletVerso v-else-if="lOnglet === 'verso'" :fp="lFp" />
           <FairePartOngletTextes v-else-if="lOnglet === 'textes'" :fp="lFp" :mariage="lMariage" />
           <FairePartOngletImages v-else-if="lOnglet === 'images'" :fp="lFp" />
           <FairePartOngletEnveloppe v-else-if="lOnglet === 'enveloppe'" :fp="lFp" />
+          <FairePartOngletPage v-else-if="lOnglet === 'page'" :fp="lFp" :mariage="lMariage" />
           <FairePartQuestionsEditeur v-else />
         </div>
       </section>
@@ -163,6 +193,10 @@ const lQuestionsActives = computed(() => lQuestions.value.filter((pQ) => pQ.acti
 .fps-atelier { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 36px; margin-top: 26px; align-items: start; }
 .fps-editeur { min-width: 0; }
 .fps-onglets { position: sticky; top: 0; z-index: 5; background: var(--papier); padding-top: 4px; }
+.fps-chapitres { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; }
+.fps-chapitre { padding: 6px 12px 6px 0; background: none; border: 0; font-family: var(--f-titre); font-size: 19px; color: var(--sable); }
+.fps-chapitre + .fps-chapitre { padding-left: 12px; border-left: 1px solid var(--lin); }
+.fps-chapitre--actif { color: var(--encre); font-style: italic; }
 .fps-panneau { padding: 24px 2px 40px; }
 .fps-apercu { position: sticky; top: 16px; }
 @media (max-width: 1100px) { .fps-atelier { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 24px; } }

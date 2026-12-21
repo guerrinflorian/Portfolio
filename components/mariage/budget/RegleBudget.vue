@@ -34,7 +34,7 @@ const lDepasse = computed(() => props.enveloppe != null && props.enveloppe > 0 &
       <!-- Payé -->
       <i class="regle-b__paye" :style="{ width: pc(paye) }" />
       <!-- Enveloppe -->
-      <span v-if="enveloppe" class="regle-b__enveloppe" :style="{ left: pc(enveloppe) }"><em>enveloppe</em></span>
+      <span v-if="enveloppe" class="regle-b__enveloppe" :class="{ 'regle-b__enveloppe--droite': (enveloppe / lEchelle) > 0.8 }" :style="{ left: pc(enveloppe) }"><em>enveloppe</em></span>
     </div>
     <div class="regle-b__graduee" :style="{ '--mineur': lPasMineur }">
       <span v-for="lG in lGraduations" :key="lG.valeur" class="regle-b__trait" :style="{ left: pc(lG.valeur) }"><b>{{ lG.libelle }}</b></span>
@@ -57,6 +57,7 @@ const lDepasse = computed(() => props.enveloppe != null && props.enveloppe > 0 &
 .regle-b__depasse { top: 4px; height: 18px; border: 1px solid var(--brique); border-left: 0; background: repeating-linear-gradient(-45deg, var(--brique-pale) 0 3px, transparent 3px 6px); }
 .regle-b__paye { top: 9px; height: 8px; background: var(--sauge); }
 .regle-b__enveloppe { position: absolute; top: -16px; bottom: -14px; width: 0; border-left: 1.5px solid var(--encre); }
+.regle-b__enveloppe--droite em { left: auto !important; right: 6px; } /* près du bord droit : l'étiquette passe à gauche du repère */
 .regle-b__enveloppe em { position: absolute; top: -4px; left: 6px; font-family: var(--f-titre); font-size: 14px; color: var(--encre); white-space: nowrap; }
 .regle-b__graduee {
   position: relative; height: 26px; border-top: 1px solid var(--lin-fonce);

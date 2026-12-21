@@ -231,6 +231,12 @@ async function placerFoyer(pFoyer: string, pTableId: number) {
   if (lMembres.length > lLibres.length) { toast(`Pas assez de places libres (${lLibres.length}) pour ${pFoyer}`, { sorte: 'erreur' }); return }
   await appliquer(lMembres.map((pI, pK) => ({ inviteId: pI.id, tableId: pTableId, place: lLibres[pK] })))
 }
+function imprimer(pQuoi: string) { navigateTo(`/mariage/imprimer-plan?quoi=${pQuoi}`, { open: { target: '_blank' } }) }
+
+// Téléphone : la liste « À placer » se replie pour laisser la place aux tables
+const lListeOuverte = ref(true)
+onMounted(() => { if (window.matchMedia('(max-width: 720px)').matches) lListeOuverte.value = false })
+
 const lFoyersAPlacer = computed(() => [...new Set(lAPlacer.value.map((pI) => pI.foyer).filter(Boolean))])
 </script>
 
@@ -240,7 +246,14 @@ const lFoyersAPlacer = computed(() => [...new Set(lAPlacer.value.map((pI) => pI.
       chapitre="III" titre="Plan de table"
       :sous-titre="lTables.length ? `${pluriel(lTables.length, 'table')}, ${lNbPlaces} places · ${lNbAssis} invité${lNbAssis > 1 ? 's' : ''} assis${lNbAPlacerTotal ? `, ${lNbAPlacerTotal} à placer` : ''}.` : 'Dessinez la salle : ajoutez vos tables, puis glissez chacun à sa place.'"
     >
-      <MBouton variante="trait" icone="plus" @click="nouvelleTable('rectangle')">Table d'honneur</MBouton>
+      <MMenu>
+        <template #declencheur="{ basculer: lB }"><MBouton variante="trait" icone-apres="chevronB" @click="lB">Plus</MBouton></template>
+        <MMenuElement icone="plus" @click="nouvelleTable('rectangle')">Ajouter une table d'honneur</MMenuElement>
+        <MMenuElement icone="imprimer" @click="imprimer('affiche')">Imprimer l'affiche d'entrée</MMenuElement>
+        <MMenuElement icone="imprimer" @click="imprimer('chevalets')">Imprimer les chevalets de table</MMenuElement>
+        <MMenuElement icone="imprimer" @click="imprimer('marque-places')">Imprimer les marque-places</MMenuElement>
+        <MMenuElement icone="imprimer" @click="imprimer('salle')">Imprimer le plan de salle</MMenuElement>
+      </MMenu>
       <MBouton icone="plus" @click="nouvelleTable('ronde')">Table ronde</MBouton>
     </MEntete>
 
@@ -252,9 +265,12 @@ const lFoyersAPlacer = computed(() => [...new Set(lAPlacer.value.map((pI) => pI.
 
     <div class="plan__corps">
       <!-- Liste des invités à placer -->
-      <aside class="feuillet plan__liste" data-cible="liste" :class="{ 'plan__liste--survol': lGlisser.survol.value === 'liste::' }">
+      <aside class="feuillet plan__liste" data-cible="liste" :class="{ 'plan__liste--survol': lGlisser.survol.value === 'liste::', 'plan__liste--repliee': !lListeOuverte }">
         <div class="plan__liste-tete">
-          <p class="t-sous-titre">À placer <span class="plan__nb">{{ lAPlacer.length }}</span></p>
+          <button type="button" class="plan__liste-titre" :aria-expanded="lListeOuverte" @click="lListeOuverte = !lListeOuverte">
+            <span class="t-sous-titre">À placer <span class="plan__nb">{{ lAPlacer.length }}</span></span>
+            <MIcone :nom="lListeOuverte ? 'chevronH' : 'chevronB'" :taille="16" class="seulement-mobile" />
+          </button>
           <label class="plan__recherche"><MIcone nom="recherche" :taille="15" /><input v-model="lRecherche" type="search" placeholder="Chercher…" aria-label="Chercher un invité"></label>
           <div class="ligne" style="justify-content: space-between; flex-wrap: wrap; gap: 8px">
             <MCase v-model="lParFoyer">Par foyer</MCase>
@@ -416,6 +432,7 @@ const lFoyersAPlacer = computed(() => [...new Set(lAPlacer.value.map((pI) => pI.
 .plan__liste { position: sticky; top: 20px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; transition: background var(--transition); }
 .plan__liste--survol { background: var(--sauge-pale); }
 .plan__liste-tete { padding: 16px 16px 12px; border-bottom: 1px dashed var(--lin); display: flex; flex-direction: column; gap: 12px; }
+.plan__liste-titre { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; padding: 0; text-align: left; color: inherit; cursor: default; }
 .plan__nb { font-family: var(--f-texte); font-size: 13px; color: var(--sauge-fonce); vertical-align: middle; margin-left: 4px; }
 .plan__recherche { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--lin-fonce); color: var(--terre); }
 .plan__recherche input { flex: 1; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; padding: 5px 0; min-width: 0; }
@@ -494,7 +511,11 @@ const lFoyersAPlacer = computed(() => [...new Set(lAPlacer.value.map((pI) => pI.
 @media (max-width: 960px) { .plan__corps { grid-template-columns: 230px minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .plan__corps { grid-template-columns: 1fr; }
-  .plan__liste { position: static; max-height: 300px; }
+  .plan__liste { position: static; max-height: 340px; }
+  .plan__liste-titre { cursor: pointer; }
+  .plan__liste--repliee { max-height: none; }
+  .plan__liste--repliee .plan__liste-tete { border-bottom: 0; padding-bottom: 14px; }
+  .plan__liste--repliee .plan__liste-tete > :not(.plan__liste-titre), .plan__liste--repliee .plan__liste-corps { display: none; }
   .plan__grille { grid-template-columns: 1fr 1fr; gap: 8px; }
   .plan__case { padding: 8px 2px; overflow: hidden; }
   .plan__case :deep(.tp) { zoom: 0.62; }

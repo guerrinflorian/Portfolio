@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Auteur : GUERRINF - Florian Guerrin
-// Impression des faire-part : un exemplaire par invité, carte 127 × 178 mm (5 × 7 po), recto puis verso
+// Impression des faire-part : un exemplaire par invité, au format choisi dans le studio
+// (5 × 7 po, 7 × 5 po, carré 15 cm, A6, allongée 10 × 21 cm), recto puis verso
 // (le verso porte le QR code propre à l'invité). Deux formats :
 //   « planche » : carte centrée sur A4 avec traits de coupe (imprimante de bureau, massicot)
 //   « carte »   : page au format exact de la carte (papeterie, imprimante qui accepte le 5 × 7)
 // /mariage/imprimer?ids=1,2,3 · ?tous=1 (invités « sûrs ») · &verso=0 (recto seul)
 import '~/assets/mariage/mariage.css'
 import { fusionnerFairePart, type MariagePourFairePart } from '~/composables/mariage/useFairePart'
+import { FP_ACCORDS, FP_FORMATS } from '~/composables/mariage/useFairePartStyle'
 
 definePageMeta({ layout: false, middleware: 'mariage-auth' })
 
@@ -30,7 +32,7 @@ useHead(() => ({
   title: 'Impression des faire-part',
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
   // Le format de page dépend du choix : on réécrit la règle @page.
-  style: [{ key: 'fp-page', innerHTML: lFormat.value === 'carte' ? '@page { size: 127mm 178mm; margin: 0; }' : '@page { size: A4 portrait; margin: 0; }' }],
+  style: [{ key: 'fp-page', innerHTML: lFormat.value === 'carte' ? `@page { size: ${lDims.value.l}mm ${lDims.value.h}mm; margin: 0; }` : '@page { size: A4 portrait; margin: 0; }' }],
 }))
 
 onMounted(async () => {
@@ -47,6 +49,10 @@ const lChoisis = computed<Invite[]>(() => {
   return lIds.map((pId) => lParId.get(pId)).filter((pI): pI is Invite => !!pI)
 })
 const lFp = computed(() => fusionnerFairePart(parametres.value.fairePart, lApi.base))
+// Dimensions de la carte (mm) : toutes tiennent sur un A4 portrait avec leurs traits de coupe.
+const lDims = computed(() => FP_FORMATS[lFp.value.format] ?? FP_FORMATS.portrait)
+const lStyleCarte = computed(() => ({ '--carte-l': `${lDims.value.l}mm`, '--carte-h': `${lDims.value.h}mm` }))
+const lFamilles = computed(() => { const lA = FP_ACCORDS.find((pA) => pA.id === lFp.value.typo.accord) ?? FP_ACCORDS[0]; return [lA.texte, lA.capitales, lA.script, 'Jost'] })
 const lMariage = computed<MariagePourFairePart>(() => ({
   maries: parametres.value.maries, date: parametres.value.date, heure: parametres.value.heure,
   lieux: parametres.value.lieux ?? [], dateLimiteReponse: parametres.value.dateLimiteReponse,
@@ -58,11 +64,7 @@ const lPages = computed(() => lChoisis.value.length * lFaces.value.length)
 async function imprimer() {
   lImpression.value = true
   try {
-    await Promise.all([
-      document.fonts.load('40px "Pinyon Script"'), document.fonts.load('500 20px "Cormorant Garamond"'),
-      document.fonts.load('italic 400 20px "Cormorant Garamond"'), document.fonts.load('400 20px "Jost"'),
-    ])
-    await document.fonts.ready
+    await policesPretes(lFamilles.value)
     await Promise.all([...document.images].map((pI) => (pI.complete ? null : new Promise((pOk) => { pI.onload = pOk; pI.onerror = pOk }))))
     await new Promise((pOk) => requestAnimationFrame(() => requestAnimationFrame(pOk)))
     window.print()
@@ -81,7 +83,7 @@ async function marquerEnvoyes() {
 </script>
 
 <template>
-  <div class="carnet carnet-grain fpp" :class="`fpp--${lFormat}`">
+  <div class="carnet carnet-grain fpp" :class="`fpp--${lFormat}`" :style="lStyleCarte">
     <header class="fpp-outils">
       <div class="fpp-outils__titre">
         <NuxtLink to="/mariage/faire-part" class="fpp-retour"><MIcone nom="chevronG" :taille="16" />Studio</NuxtLink>
@@ -121,7 +123,7 @@ async function marquerEnvoyes() {
               <i v-for="lC in ['hg', 'hd', 'bg', 'bd']" :key="lC" class="fpp-coupe" :class="`fpp-coupe--${lC}`" aria-hidden="true" />
             </template>
           </div>
-          <p v-if="lFormat === 'planche'" class="fpp-repere">{{ lI.prenom }} {{ lI.nom }} · {{ lFace }} · 127 × 178 mm</p>
+          <p v-if="lFormat === 'planche'" class="fpp-repere">{{ lI.prenom }} {{ lI.nom }} · {{ lFace }} · {{ lDims.l }} × {{ lDims.h }} mm</p>
         </section>
       </template>
     </main>
@@ -146,8 +148,8 @@ async function marquerEnvoyes() {
 /* Feuilles : vraie taille en millimètres, réduites à l'écran par zoom. */
 .fpp-feuilles { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 32px 16px 80px; }
 .fpp-feuille { position: relative; width: 210mm; height: 297mm; display: grid; place-items: center; background: #fff; box-shadow: var(--ombre-feuillet); }
-.fpp--carte .fpp-feuille { width: 127mm; height: 178mm; background: transparent; box-shadow: none; }
-.fpp-carte { position: relative; width: 127mm; height: 178mm; }
+.fpp--carte .fpp-feuille { width: var(--carte-l); height: var(--carte-h); background: transparent; box-shadow: none; }
+.fpp-carte { position: relative; width: var(--carte-l); height: var(--carte-h); }
 .fpp--carte .fpp-carte { box-shadow: var(--ombre-feuillet); }
 @media screen {
   .fpp-feuilles { zoom: 0.62; }

@@ -23,7 +23,9 @@ defineProps<{ chapitre?: string; titre: string; sousTitre?: string }>()
 .m-entete__actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 @media (max-width: 720px) {
   .m-entete { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 20px; }
-  .m-entete__actions { width: 100%; }
-  .m-entete__actions > :deep(*) { flex: 1; }
+  .m-entete__actions { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .m-entete__actions > :deep(*) { flex: 1 1 0; min-width: 0; }
+  .m-entete__actions :deep(.m-bouton) { padding: 0 10px; font-size: 11px; letter-spacing: 0.1em; min-height: 42px; }
+  .m-entete__actions :deep(.m-menu .m-bouton) { width: 100%; }
 }
 </style>
