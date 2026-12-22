@@ -2,7 +2,7 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Un lieu dans la liste : photo, rang, l'essentiel d'un coup d'œil (coût, route, places, lits) et la note.
 import type { BilanLieu, ReglagesLieux, StatutLieu } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, libelleDe, dureeRoute, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilan: BilanLieu; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pOnglet?: string]; statut: [pS: StatutLieu]; coeur: [] }>()
 const lL = computed(() => props.bilan.lieu)
@@ -52,7 +52,7 @@ const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === '
         <button v-if="lL.points.length" type="button" class="cl__lien" @click="emit('ouvrir', 'visite')"><MIcone nom="taches" :taille="14" />{{ lPointsFaits }} sur {{ lL.points.length }} points vus</button>
         <span class="pousse" />
         <button type="button" class="cl__note" @click="emit('ouvrir', 'notes')">
-          <template v-if="bilan.rang"><b>{{ noteLisible(bilan.note!) }}</b><span>sur 5</span></template>
+          <template v-if="bilan.score != null"><span v-if="bilan.couverture < 0.99" class="cl__provisoire">{{ Math.round(bilan.couverture * 100) }} % noté</span><b>{{ bilan.score }}</b><span>sur 100</span></template>
           <span v-else class="cl__a-noter">À noter</span>
         </button>
       </footer>
@@ -93,6 +93,7 @@ const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === '
 .cl__lien--alerte { color: var(--brique); }
 .cl__note { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; background: none; border: 0; font: inherit; font-size: 13px; color: var(--terre); }
 .cl__note b { font-family: var(--f-titre); font-weight: 500; font-size: 30px; line-height: 1; color: var(--encre); font-variant-numeric: lining-nums; }
+.cl__provisoire { margin-right: 6px; font-size: 12px; }
 .cl__a-noter { font-family: var(--f-titre); font-style: italic; font-size: 17px; color: var(--brun); text-decoration: underline; text-decoration-color: var(--lin-fonce); text-underline-offset: 3px; }
 @media (max-width: 900px) {
   .cl { grid-template-columns: 1fr; }

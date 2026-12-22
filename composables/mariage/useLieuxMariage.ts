@@ -53,6 +53,8 @@ export function dureeRoute(pMin: number | null | undefined): string {
   if (pMin < 60) return `${pMin} min`
   return `${Math.floor(pMin / 60)} h${pMin % 60 ? ` ${String(pMin % 60).padStart(2, '0')}` : ''}`
 }
+/** Score global : 78 (sur 100), les étoiles pondérées par le poids des critères. */
+export const scoreSur100 = (pNote: number) => Math.round(pNote * 20)
 /** 4.25 → « 4,3 » */
 export const noteLisible = (pN: number) => pN.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 export const capaciteLisible = (pL: Pick<Lieu, 'capaciteMin' | 'capaciteMax'>) =>
@@ -79,7 +81,7 @@ export function perimetreCout(pC: CoutLieu): string {
 }
 
 export interface NoteCritere { valeur: number | null; calculee: boolean }
-export interface BilanLieu { lieu: Lieu; cout: CoutLieu; notes: Record<number, NoteCritere>; note: number | null; couverture: number; rang: number | null }
+export interface BilanLieu { lieu: Lieu; cout: CoutLieu; notes: Record<number, NoteCritere>; note: number | null; score: number | null; couverture: number; rang: number | null }
 
 const borner = (pN: number) => Math.min(5, Math.max(1, pN))
 
@@ -114,15 +116,18 @@ export function dresserBilans(pLieux: Lieu[], pCriteres: Critere[], pR: Reglages
 
   const lBilans: BilanLieu[] = pLieux.map((pL) => {
     const lNotes: Record<number, NoteCritere> = {}
-    let lSomme = 0; let lPoids = 0
+    let lSomme = 0; let lPoids = 0; let lALaMain = false
     for (const lC of pCriteres) {
       const lN = noteDe(pL, lC)
       lNotes[lC.id] = lN
+      if (lN.valeur != null && !lN.calculee) lALaMain = true
       if (lN.valeur != null) { lSomme += lN.valeur * lC.poids; lPoids += lC.poids }
     }
-    return { lieu: pL, cout: lCouts.get(pL.id)!, notes: lNotes, note: lPoids ? lSomme / lPoids : null, couverture: lPoidsTotal ? lPoids / lPoidsTotal : 0, rang: null }
+    const lNote = lPoids ? lSomme / lPoids : null
+    // Pas de score tant que personne n'a noté : prix et route seuls ne disent rien d'un lieu.
+    return { lieu: pL, cout: lCouts.get(pL.id)!, notes: lNotes, note: lNote, score: lNote != null && lALaMain ? scoreSur100(lNote) : null, couverture: lPoidsTotal ? lPoids / lPoidsTotal : 0, rang: null }
   })
-  lBilans.filter((pB) => pB.note != null && pB.couverture >= 0.5 && pB.lieu.statut !== 'ecarte' && pB.lieu.disponibilite !== 'indisponible')
+  lBilans.filter((pB) => pB.score != null && pB.couverture >= 0.5 && pB.lieu.statut !== 'ecarte' && pB.lieu.disponibilite !== 'indisponible')
     .sort((pA, pB) => pB.note! - pA.note! || pA.lieu.ordre - pB.lieu.ordre)
     .forEach((pB, pI) => { pB.rang = pI + 1 })
   return lBilans

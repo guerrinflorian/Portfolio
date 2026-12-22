@@ -2,7 +2,7 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Comparaison côte à côte : un lieu par colonne, les faits puis les critères en lignes. Notes et constats se remplissent sur place.
 import type { BilanLieu, Critere, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { PRESTATAIRES_LIEU, DISPOS_LIEU, LITS_LIEU, IMPORTANCES, perimetreCout, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { PRESTATAIRES_LIEU, DISPOS_LIEU, LITS_LIEU, IMPORTANCES, perimetreCout, libelleDe, dureeRoute, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilans: BilanLieu[]; criteres: Critere[]; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pId: number] }>()
 const { noter, constater } = useLieuxMariage()
@@ -40,7 +40,7 @@ function meilleure(pC: Critere): number | null {
             <th class="cmp__coin" />
             <th v-for="lB in lVisibles" :key="lB.lieu.id" scope="col">
               <button type="button" class="cmp__nom" @click="emit('ouvrir', lB.lieu.id)">{{ lB.lieu.nom }}</button>
-              <span class="cmp__rang">{{ lB.rang ? `${lB.rang === 1 ? '1er' : `${lB.rang}e`}, ${noteLisible(lB.note!)} sur 5` : 'pas assez de notes' }}</span>
+              <span class="cmp__rang">{{ lB.rang ? `${lB.rang === 1 ? '1er' : `${lB.rang}e`}, ${lB.score} sur 100` : 'pas assez de notes' }}</span>
             </th>
           </tr>
         </thead>
@@ -50,9 +50,15 @@ function meilleure(pC: Critere): number | null {
             <td v-for="lB in lVisibles" :key="lB.lieu.id">{{ lF.valeur(lB) }}<small v-if="lF.detail?.(lB)">{{ lF.detail(lB) }}</small></td>
           </tr>
         </tbody>
+        <tbody>
+          <tr class="cmp__score">
+            <th scope="row">Score global<small>notes × poids</small></th>
+            <td v-for="lB in lVisibles" :key="lB.lieu.id" :class="{ 'cmp__mieux': lB.rang === 1 }"><template v-if="lB.score != null"><b>{{ lB.score }}</b> sur 100<small v-if="lB.couverture < 0.99">{{ Math.round(lB.couverture * 100) }} % noté</small></template><template v-else>à noter</template></td>
+          </tr>
+        </tbody>
         <tbody class="cmp__criteres">
           <tr v-for="lC in criteres" :key="lC.id">
-            <th scope="row">{{ lC.nom }}<small>{{ IMPORTANCES[lC.poids - 1].toLowerCase() }}</small></th>
+            <th scope="row">{{ lC.nom }}<small>poids {{ lC.poids }}, {{ IMPORTANCES[lC.poids - 1].toLowerCase() }}</small></th>
             <td v-for="lB in lVisibles" :key="lB.lieu.id" :class="{ 'cmp__mieux': meilleure(lC) !== null && lB.notes[lC.id]?.valeur === meilleure(lC) }">
               <NotesDuo :notes="lB.lieu.notesCriteres[lC.id]" :bilan="lB.notes[lC.id]" @noter="(pN) => noter(lB.lieu.id, lC.id, pN)" />
               <TexteSurPlace :model-value="lB.lieu.constats[lC.id] ?? ''" placeholder="Noter un détail…" :titre="lB.lieu.constats[lC.id] || `${lC.nom}, ${lB.lieu.nom}`" @valider="(pT) => constater(lB.lieu.id, lC.id, pT)" />
@@ -79,6 +85,7 @@ td { font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .cmp__nom:hover { text-decoration: underline; text-decoration-color: var(--lin-fonce); text-underline-offset: 3px; }
 .cmp__rang { font-size: 12.5px; color: var(--terre); }
 .cmp__criteres tr:first-child > * { border-top: 3px double var(--lin-fonce); }
+.cmp__score b { font-family: var(--f-titre); font-weight: 500; font-size: 28px; line-height: 1; font-variant-numeric: lining-nums; }
 .cmp__mieux { background: var(--sauge-pale); }
 @media (max-width: 720px) {
   thead th { min-width: 176px; }

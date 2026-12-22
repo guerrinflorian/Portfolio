@@ -3,7 +3,7 @@
 // Fiche d'un lieu (tiroir) en quatre volets : la fiche, nos notes, la visite (points à vérifier), ce qui a été vérifié.
 // La fiche s'enregistre avec le bouton ; notes, visite et photos s'enregistrent au fil de l'eau.
 import type { BilanLieu, Critere, EtatPoint, Lieu, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, coutLieu, calculerRoute, dureeRoute, noteLisible } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, coutLieu, calculerRoute, dureeRoute } from '~/composables/mariage/useLieuxMariage'
 import { lienSite, siteLisible } from '~/composables/mariage/usePrestatairesMariage'
 
 const props = defineProps<{ ouvert: boolean; bilan: BilanLieu | null; criteres: Critere[]; reglages: ReglagesLieux; onglet: string }>()
@@ -216,13 +216,13 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
       <!-- Nos notes -->
       <section v-else-if="onglet === 'notes'">
         <p class="fl__bilan">
-          <template v-if="bilan?.rang"><b>{{ noteLisible(bilan.note!) }}</b> sur 5, {{ bilan.rang === 1 ? 'premier' : `${bilan.rang}e` }} du classement</template>
-          <template v-else>Notez encore quelques critères pour qu’il entre au classement.</template>
+          <template v-if="bilan?.score != null"><b>{{ bilan.score }}</b> sur 100{{ bilan.rang ? `, ${bilan.rang === 1 ? 'premier' : `${bilan.rang}e`} du classement` : `, provisoire : ${Math.round(bilan.couverture * 100)} % noté` }}</template>
+          <template v-else>Pas encore de score : notez les critères ci-dessous.</template>
         </p>
         <ul class="fl__notes">
           <li v-for="lC in criteres" :key="lC.id">
             <div class="pousse">
-              <h3 class="fl__critere">{{ lC.nom }}</h3>
+              <h3 class="fl__critere">{{ lC.nom }} <small>poids {{ lC.poids }}</small></h3>
               <p v-if="lC.description" class="t-discret">{{ lC.description }}</p>
               <TexteSurPlace :model-value="lLieu.constats[lC.id] ?? ''" placeholder="Ce qu’on a vu, ce qu’on nous a dit…" :titre="`Remarque : ${lC.nom}`" @valider="(pT) => constater(lLieu!.id, lC.id, pT)" />
             </div>
@@ -292,14 +292,14 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
 .fl__geste { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 100%; padding: 0 14px; border: 1px solid var(--lin-fonce); border-radius: var(--r); text-decoration: none; font-size: 14px; color: var(--brun); }
 .fl__geste span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fl__geste:hover { border-color: var(--brun); background: var(--papier-clair); }
-.fl__photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.fl__photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .fl__photos figure { margin: 0; }
 .fl__photo { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 1px solid var(--lin); background: var(--papier-fonce); overflow: hidden; }
 .fl__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fl__photos figcaption { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--sauge-fonce); }
 .fl__photos figcaption button { padding: 6px 0; background: none; border: 0; font: inherit; color: var(--terre); text-decoration: underline; text-decoration-color: var(--lin-fonce); text-underline-offset: 2px; }
 .fl__photos figcaption span { padding: 6px 0; }
-.fl__televerser { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: none; border: 1px dashed var(--lin-fonce); border-radius: var(--r); font: inherit; font-size: 13px; color: var(--terre); }
+.fl__televerser { align-self: start; width: 100%; min-width: 0; padding: 0; aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: none; border: 1px dashed var(--lin-fonce); border-radius: var(--r); font: inherit; font-size: 13px; color: var(--terre); }
 .fl__televerser:hover { border-color: var(--brun); color: var(--encre); }
 .fl__total { display: flex; align-items: baseline; gap: 14px; font-size: 13.5px; color: var(--terre); }
 .fl__total b { font-family: var(--f-titre); font-weight: 500; font-size: 27px; color: var(--encre); font-variant-numeric: lining-nums; }
@@ -311,6 +311,7 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
 .fl__notes li { display: flex; gap: 22px; align-items: flex-start; padding: 16px 0; border-bottom: 1px dotted var(--lin-fonce); }
 .fl__notes :deep(.nd) { width: 172px; flex-shrink: 0; }
 .fl__critere { font-family: var(--f-titre); font-weight: 500; font-size: 19px; line-height: 1.2; }
+.fl__critere small { font-family: var(--f-texte); font-weight: 400; font-size: 12.5px; color: var(--sauge-fonce); }
 .fl__visite { display: flex; flex-direction: column; gap: 18px; }
 .fl__points li { padding: 12px 0; border-bottom: 1px dotted var(--lin-fonce); }
 .fl__categorie { font-size: 13px; color: var(--sauge-fonce); font-weight: 500; }
@@ -334,7 +335,7 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
 .fl__plein { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; border: 0; background: rgba(51, 37, 27, 0.86); cursor: zoom-out; }
 .fl__plein img { max-width: 100%; max-height: calc(100dvh - 32px); object-fit: contain; }
 @media (max-width: 720px) {
-  .fl__photos { grid-template-columns: 1fr 1fr; }
+  .fl__photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fl__notes li { flex-direction: column; gap: 8px; }
   .fl__notes li > * { width: 100%; }
   .fl__etats button { min-height: 40px; }

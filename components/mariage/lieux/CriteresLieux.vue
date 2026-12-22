@@ -41,10 +41,11 @@ function deplacer(pI: number, pSens: number) {
             <TexteSurPlace :model-value="lC.description" placeholder="Ce qu’on entend par là…" titre="Précision" class="crit__desc" @valider="(pT) => maj(lC.id, { description: pT })" />
           </div>
           <div class="crit__poids">
+            <span class="t-capitales">Poids {{ lC.poids }} sur 5</span>
             <span class="crit__points" role="radiogroup" :aria-label="`Importance de ${lC.nom}`">
               <button v-for="lP in 5" :key="lP" type="button" role="radio" :aria-checked="lC.poids === lP" :title="IMPORTANCES[lP - 1]" :class="{ plein: lP <= lC.poids }" @click="maj(lC.id, { poids: lP })"><i /></button>
             </span>
-            <span class="crit__importance">{{ IMPORTANCES[lC.poids - 1] }}, {{ Math.round((lC.poids / lTotal) * 100) }} % de la note</span>
+            <span class="crit__importance">{{ IMPORTANCES[lC.poids - 1] }}, {{ Math.round((lC.poids / lTotal) * 100) }} % du score</span>
           </div>
           <MListe :model-value="lC.calcul" :options="mCalculs" libelle="Note" compact @update:model-value="(pV) => maj(lC.id, { calcul: pV })" />
           <span class="crit__gestes">
@@ -71,7 +72,7 @@ function deplacer(pI: number, pSens: number) {
       </div>
       <MChamp :key="`d${reglages.dureeMax}`" :model-value="reglages.dureeMax" type="number" min="1" libelle="Route maximum, en minutes" @change="(pE: any) => Number(pE.target.value) > 0 && regler({ dureeMax: Math.round(Number(pE.target.value)) })" />
       <MChamp :key="`v${reglages.depart}`" :model-value="reglages.depart" libelle="On part de" placeholder="Commune, département" @change="(pE: any) => regler({ depart: pE.target.value.trim() })" />
-      <p class="crit__explication">La note d’un lieu est la moyenne de vos deux notes, pondérée par l’importance. Un lieu entre au classement quand au moins la moitié des critères, en importance, est notée.</p>
+      <p class="crit__explication">Score global : pour chaque critère, la moyenne de vos deux notes multipliée par son poids, le tout ramené sur 100. Un lieu entre au classement quand la moitié du poids total est notée.</p>
     </aside>
   </div>
 </template>
@@ -84,7 +85,7 @@ function deplacer(pI: number, pSens: number) {
 .crit__desc { grid-row: 2; grid-column: 1 / -1; }
 .crit__nom { font-family: var(--f-titre) !important; font-size: 20px !important; font-weight: 500 !important; }
 .crit__desc { font-size: 13.5px !important; color: var(--terre) !important; }
-.crit__points { display: inline-flex; margin-left: -6px; }
+.crit__points { display: flex; margin-left: -6px; }
 .crit__points button { width: 28px; height: 32px; display: grid; place-items: center; background: none; border: 0; padding: 0; }
 .crit__points i { width: 13px; height: 13px; border-radius: 50%; border: 1.2px solid var(--lin-fonce); transition: background var(--transition); }
 .crit__points button:hover i { border-color: var(--brun); }
