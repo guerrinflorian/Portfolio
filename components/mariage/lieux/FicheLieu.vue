@@ -3,7 +3,7 @@
 // Fiche d'un lieu (tiroir) en quatre volets : la fiche, nos notes, la visite (points à vérifier), ce qui a été vérifié.
 // La fiche s'enregistre avec le bouton ; notes, visite et photos s'enregistrent au fil de l'eau.
 import type { BilanLieu, Critere, EtatPoint, Lieu, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, coutLieu, calculerRoute, dureeRoute, noteLisible } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, coutLieu, calculerRoute, dureeRoute, noteLisible } from '~/composables/mariage/useLieuxMariage'
 import { lienSite, siteLisible } from '~/composables/mariage/usePrestatairesMariage'
 
 const props = defineProps<{ ouvert: boolean; bilan: BilanLieu | null; criteres: Critere[]; reglages: ReglagesLieux; onglet: string }>()
@@ -18,7 +18,7 @@ const { confirmer } = useConfirmation()
 const mVierge = {
   nom: '', commune: '', adresse: '', statut: 'a_contacter', disponibilite: 'a_verifier', dateVisite: null, heureVisite: null,
   prixLocation: null, prixPersonne: null, frais: null, detailPrix: '', distanceKm: null, dureeMin: null, capaciteMin: null, capaciteMax: null,
-  couchages: null, logement: '', prestataires: 'a_verifier', cuisine: '', pointsForts: '', pointsFaibles: '',
+  couchages: null, litsCompris: 'a_verifier', prixChambres: null, logement: '', prestataires: 'a_verifier', cuisine: '', pointsForts: '', pointsFaibles: '',
   contact: '', telephone: '', email: '', site: '', notes: '',
 }
 type Formulaire = Record<keyof typeof mVierge, any>
@@ -163,7 +163,7 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
             <MChamp v-model="lForm.prixPersonne" type="montant" libelle="Repas, par personne" />
             <MChamp v-model="lForm.frais" type="montant" libelle="Autres frais" />
           </div>
-          <p class="fl__total"><span class="pousse">Pour {{ reglages.convives }} convives<template v-if="lCout.repas === 'estime'">, repas estimé à {{ euros(reglages.repas) }} par personne</template><template v-else-if="lCout.repas === 'absent' && lCout.total != null">, hors repas</template></span><b>{{ euros(lCout.total) }}</b></p>
+          <p class="fl__total"><span class="pousse">Pour {{ reglages.convives }} convives<template v-if="lCout.total != null">, {{ perimetreCout(lCout) }}</template><template v-if="lCout.repas === 'estime' && lCout.total != null"> ({{ euros(reglages.repas) }} par personne pour le repas)</template></span><b>{{ euros(lCout.total) }}</b></p>
           <MChamp v-model="lForm.detailPrix" type="textarea" :lignes="3" libelle="Ce qui est compris" compact />
         </section>
 
@@ -184,6 +184,10 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
             <MChamp v-model="lForm.capaciteMin" type="number" min="0" libelle="Invités, minimum" />
             <MChamp v-model="lForm.capaciteMax" type="number" min="0" libelle="Assis, maximum" />
             <MChamp v-model="lForm.couchages" type="number" min="0" libelle="Lits" />
+          </div>
+          <div class="grille-2">
+            <MListe v-model="lForm.litsCompris" libelle="Lits compris dans la location" :options="LITS_LIEU" />
+            <MChamp v-model="lForm.prixChambres" type="montant" libelle="Chambres en plus, au total" />
           </div>
           <MListe v-model="lForm.prestataires" libelle="Traiteur et prestataires" :options="PRESTATAIRES_LIEU" />
           <MChamp v-model="lForm.logement" type="textarea" :lignes="2" libelle="Logement" compact />

@@ -2,7 +2,7 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Un lieu dans la liste : photo, rang, l'essentiel d'un coup d'œil (coût, route, places, lits) et la note.
 import type { BilanLieu, ReglagesLieux, StatutLieu } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilan: BilanLieu; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pOnglet?: string]; statut: [pS: StatutLieu]; coeur: [] }>()
 const lL = computed(() => props.bilan.lieu)
@@ -11,7 +11,6 @@ const lTropGrand = computed(() => lL.value.capaciteMin != null && lL.value.capac
 const lTropLoin = computed(() => lL.value.dureeMin != null && lL.value.dureeMin > props.reglages.dureeMax)
 const lContredits = computed(() => lL.value.verifications.filter((pV) => pV.etat === 'contredit').length)
 const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === 'oui').length)
-const mRepas = { lieu: 'repas compris', estime: 'repas estimé', absent: 'hors repas' }
 </script>
 
 <template>
@@ -41,10 +40,10 @@ const mRepas = { lieu: 'repas compris', estime: 'repas estimé', absent: 'hors r
       </div>
 
       <dl class="cl__faits">
-        <div><dt>Coût à {{ reglages.convives }}</dt><dd>{{ euros(bilan.cout.total) }}<small v-if="bilan.cout.total != null">{{ mRepas[bilan.cout.repas] }}</small></dd></div>
+        <div><dt>Coût à {{ reglages.convives }}</dt><dd>{{ euros(bilan.cout.total) }}<small v-if="bilan.cout.total != null">{{ perimetreCout(bilan.cout) }}</small></dd></div>
         <div><dt>Route</dt><dd :class="{ alerte: lTropLoin }">{{ dureeRoute(lL.dureeMin) }}<small v-if="lL.distanceKm != null">{{ Math.round(lL.distanceKm) }} km</small></dd></div>
         <div><dt>Invités</dt><dd :class="{ alerte: lTropPetit || lTropGrand }">{{ capaciteLisible(lL) }}<small v-if="lTropPetit">trop petit</small><small v-else-if="lTropGrand">minimum trop haut</small></dd></div>
-        <div><dt>Lits</dt><dd>{{ lL.couchages ?? '—' }}</dd></div>
+        <div><dt>Lits</dt><dd>{{ lL.couchages ?? '—' }}<small v-if="lL.couchages !== 0">{{ libelleDe(LITS_LIEU, lL.litsCompris).toLowerCase() }}</small></dd></div>
         <div><dt>Prestataires</dt><dd class="cl__texte">{{ libelleDe(PRESTATAIRES_LIEU, lL.prestataires) }}</dd></div>
       </dl>
 
@@ -82,7 +81,7 @@ const mRepas = { lieu: 'repas compris', estime: 'repas estimé', absent: 'hors r
 .cl__visite { color: var(--encre); font-weight: 500; }
 .cl__dispo--disponible { color: var(--sauge-fonce); }
 .cl__dispo--indisponible { color: var(--brique); }
-.cl__faits { display: grid; grid-template-columns: 1.3fr 1fr 1.1fr 0.5fr 1.1fr; gap: 10px 16px; margin: 0; padding: 12px 0; border-top: 1px dashed var(--lin); border-bottom: 1px dashed var(--lin); }
+.cl__faits { display: grid; grid-template-columns: 1.35fr 0.8fr 1.1fr 0.9fr 1.1fr; gap: 10px 16px; margin: 0; padding: 12px 0; border-top: 1px dashed var(--lin); border-bottom: 1px dashed var(--lin); }
 .cl__faits dt { font-size: 11.5px; color: var(--terre); }
 .cl__faits dd { margin: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
 .cl__faits dd small { display: block; font-size: 12px; color: var(--terre); }

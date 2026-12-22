@@ -2,7 +2,7 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Comparaison côte à côte : un lieu par colonne, les faits puis les critères en lignes. Notes et constats se remplissent sur place.
 import type { BilanLieu, Critere, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { PRESTATAIRES_LIEU, DISPOS_LIEU, IMPORTANCES, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { PRESTATAIRES_LIEU, DISPOS_LIEU, LITS_LIEU, IMPORTANCES, perimetreCout, libelleDe, dureeRoute, noteLisible, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilans: BilanLieu[]; criteres: Critere[]; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pId: number] }>()
 const { noter, constater } = useLieuxMariage()
@@ -12,13 +12,12 @@ const lMasques = ref<number[]>([])
 const lVisibles = computed(() => props.bilans.filter((pB) => !lMasques.value.includes(pB.lieu.id)))
 function basculer(pId: number) { lMasques.value = lMasques.value.includes(pId) ? lMasques.value.filter((pX) => pX !== pId) : [...lMasques.value, pId] }
 
-const mRepas = { lieu: 'repas compris', estime: 'repas estimé', absent: 'hors repas' }
 const mFaits: { nom: string; valeur: (pB: BilanLieu) => string; detail?: (pB: BilanLieu) => string }[] = [
-  { nom: 'Coût estimé', valeur: (pB) => euros(pB.cout.total), detail: (pB) => (pB.cout.total != null ? mRepas[pB.cout.repas] : '') },
+  { nom: 'Coût estimé', valeur: (pB) => euros(pB.cout.total), detail: (pB) => perimetreCout(pB.cout) },
   { nom: 'Date', valeur: (pB) => libelleDe(DISPOS_LIEU, pB.lieu.disponibilite) },
   { nom: 'Route', valeur: (pB) => dureeRoute(pB.lieu.dureeMin), detail: (pB) => (pB.lieu.distanceKm != null ? `${Math.round(pB.lieu.distanceKm)} km` : '') },
   { nom: 'Invités', valeur: (pB) => capaciteLisible(pB.lieu) },
-  { nom: 'Lits', valeur: (pB) => String(pB.lieu.couchages ?? '—') },
+  { nom: 'Lits', valeur: (pB) => String(pB.lieu.couchages ?? '—'), detail: (pB) => (pB.lieu.couchages === 0 ? '' : libelleDe(LITS_LIEU, pB.lieu.litsCompris).toLowerCase() + (pB.lieu.prixChambres ? `, ${euros(pB.lieu.prixChambres)}` : '')) },
   { nom: 'Prestataires', valeur: (pB) => libelleDe(PRESTATAIRES_LIEU, pB.lieu.prestataires) },
 ]
 /** Meilleure note d'une ligne (mise en valeur), s'il y a de quoi comparer. */

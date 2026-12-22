@@ -4,6 +4,7 @@
 export type StatutLieu = 'a_contacter' | 'contacte' | 'visite_prevue' | 'visite' | 'retenu' | 'ecarte'
 export type DisponibiliteLieu = 'a_verifier' | 'a_confirmer' | 'disponible' | 'indisponible'
 export type PrestatairesLieu = 'a_verifier' | 'libre' | 'partiel' | 'impose'
+export type LitsLieu = 'a_verifier' | 'compris' | 'partiel' | 'en_plus'
 export type EtatPoint = 'non' | 'a_suivre' | 'oui'
 export interface PointLieu { id: number; categorie: string; texte: string; etat: EtatPoint; reponse: string; ordre: number }
 export interface VerificationLieu { sujet: string; etat: 'confirme' | 'contredit' | 'introuvable'; texte: string; source: string }
@@ -11,7 +12,7 @@ export interface Lieu {
   id: number; nom: string; commune: string; adresse: string; statut: StatutLieu; coupDeCoeur: boolean; disponibilite: DisponibiliteLieu
   dateVisite: string | null; heureVisite: string | null
   prixLocation: number | null; prixPersonne: number | null; frais: number | null; detailPrix: string
-  distanceKm: number | null; dureeMin: number | null; capaciteMin: number | null; capaciteMax: number | null; couchages: number | null
+  distanceKm: number | null; dureeMin: number | null; capaciteMin: number | null; capaciteMax: number | null; couchages: number | null; litsCompris: LitsLieu; prixChambres: number | null
   logement: string; prestataires: PrestatairesLieu; cuisine: string; pointsForts: string; pointsFaibles: string
   contact: string; telephone: string; email: string; site: string; notes: string
   photos: { id: string; url: string }[]; verifications: VerificationLieu[]; verifieLe: string | null; ordre: number
@@ -39,6 +40,10 @@ export const PRESTATAIRES_LIEU: { valeur: PrestatairesLieu; libelle: string }[] 
   { valeur: 'a_verifier', libelle: 'À vérifier' }, { valeur: 'libre', libelle: 'Libres' },
   { valeur: 'partiel', libelle: 'En partie, ou sur liste' }, { valeur: 'impose', libelle: 'Imposés' },
 ]
+export const LITS_LIEU: { valeur: LitsLieu; libelle: string }[] = [
+  { valeur: 'a_verifier', libelle: 'À demander' }, { valeur: 'compris', libelle: 'Compris' },
+  { valeur: 'partiel', libelle: 'Compris en partie' }, { valeur: 'en_plus', libelle: 'En plus' },
+]
 export const IMPORTANCES = ['Accessoire', 'Un petit plus', 'Compte', 'Compte beaucoup', 'Décisif']
 export const libelleDe = (pListe: { valeur: string; libelle: string }[], pV: string) => pListe.find((pX) => pX.valeur === pV)?.libelle ?? pV
 
@@ -53,15 +58,24 @@ export const noteLisible = (pN: number) => pN.toLocaleString('fr-FR', { minimumF
 export const capaciteLisible = (pL: Pick<Lieu, 'capaciteMin' | 'capaciteMax'>) =>
   pL.capaciteMax != null ? (pL.capaciteMin ? `${pL.capaciteMin} à ${pL.capaciteMax}` : `jusqu’à ${pL.capaciteMax}`) : (pL.capaciteMin ? `dès ${pL.capaciteMin}` : '—')
 
-export interface CoutLieu { total: number | null; repas: 'lieu' | 'estime' | 'absent' }
-/** Coût pour tout le monde : location + frais + repas (celui du lieu, sinon l'estimation des réglages). */
-export function coutLieu(pL: Pick<Lieu, 'prixLocation' | 'prixPersonne' | 'frais'>, pR: ReglagesLieux): CoutLieu {
-  if (pL.prixLocation == null && pL.prixPersonne == null) return { total: null, repas: 'absent' }
+export interface CoutLieu { total: number | null; repas: 'lieu' | 'estime' | 'absent'; chambresAPart: boolean }
+/** Coût pour tout le monde : location + chambres + frais + repas (celui du lieu, sinon l'estimation des réglages). */
+export function coutLieu(pL: Pick<Lieu, 'prixLocation' | 'prixPersonne' | 'frais' | 'litsCompris' | 'prixChambres'>, pR: ReglagesLieux): CoutLieu {
+  if (pL.prixLocation == null && pL.prixPersonne == null) return { total: null, repas: 'absent', chambresAPart: false }
   const lParTete = pL.prixPersonne ?? pR.repas
   return {
-    total: (pL.prixLocation ?? 0) + (pL.frais ?? 0) + (lParTete ?? 0) * pR.convives,
+    total: (pL.prixLocation ?? 0) + (pL.frais ?? 0) + (pL.prixChambres ?? 0) + (lParTete ?? 0) * pR.convives,
     repas: pL.prixPersonne != null ? 'lieu' : pR.repas != null ? 'estime' : 'absent',
+    chambresAPart: pL.litsCompris === 'en_plus' && pL.prixChambres == null,
   }
+}
+
+const mRepas = { lieu: 'repas compris', estime: 'repas estimé', absent: 'hors repas' }
+/** « hors repas et chambres », « repas compris, hors chambres »… */
+export function perimetreCout(pC: CoutLieu): string {
+  if (pC.total == null) return ''
+  if (!pC.chambresAPart) return mRepas[pC.repas]
+  return pC.repas === 'absent' ? 'hors repas et chambres' : `${mRepas[pC.repas]}, hors chambres`
 }
 
 export interface NoteCritere { valeur: number | null; calculee: boolean }
