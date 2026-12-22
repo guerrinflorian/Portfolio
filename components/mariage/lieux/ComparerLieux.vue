@@ -2,7 +2,7 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Comparaison côte à côte : un lieu par colonne, les faits puis les critères en lignes. Notes et constats se remplissent sur place.
 import type { BilanLieu, Critere, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { PRESTATAIRES_LIEU, DISPOS_LIEU, LITS_LIEU, IMPORTANCES, perimetreCout, libelleDe, dureeRoute, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { PRESTATAIRES_LIEU, DISPOS_LIEU, LITS_LIEU, PLANS_B, IMPORTANCES, perimetreCout, libelleDe, dureeRoute, capaciteLisible, salleLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilans: BilanLieu[]; criteres: Critere[]; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pId: number] }>()
 const { noter, constater } = useLieuxMariage()
@@ -17,6 +17,8 @@ const mFaits: { nom: string; valeur: (pB: BilanLieu) => string; detail?: (pB: Bi
   { nom: 'Date', valeur: (pB) => libelleDe(DISPOS_LIEU, pB.lieu.disponibilite) },
   { nom: 'Route', valeur: (pB) => dureeRoute(pB.lieu.dureeMin), detail: (pB) => (pB.lieu.distanceKm != null ? `${Math.round(pB.lieu.distanceKm)} km` : '') },
   { nom: 'Invités', valeur: (pB) => capaciteLisible(pB.lieu) },
+  { nom: 'Salle principale', valeur: (pB) => pB.lieu.salleNom || salleLisible(pB.lieu) || 'À demander', detail: (pB) => (pB.lieu.salleNom ? salleLisible(pB.lieu) : '') },
+  { nom: 'Cérémonie s’il pleut', valeur: (pB) => libelleDe(PLANS_B, pB.lieu.planB), detail: (pB) => pB.lieu.planBDetail },
   { nom: 'Lits', valeur: (pB) => String(pB.lieu.couchages ?? '—'), detail: (pB) => (pB.lieu.couchages === 0 ? '' : libelleDe(LITS_LIEU, pB.lieu.litsCompris).toLowerCase() + (pB.lieu.prixChambres ? `, ${euros(pB.lieu.prixChambres)}` : '')) },
   { nom: 'Prestataires', valeur: (pB) => libelleDe(PRESTATAIRES_LIEU, pB.lieu.prestataires) },
 ]
@@ -47,7 +49,7 @@ function meilleure(pC: Critere): number | null {
         <tbody>
           <tr v-for="lF in mFaits" :key="lF.nom">
             <th scope="row">{{ lF.nom }}</th>
-            <td v-for="lB in lVisibles" :key="lB.lieu.id">{{ lF.valeur(lB) }}<small v-if="lF.detail?.(lB)">{{ lF.detail(lB) }}</small></td>
+            <td v-for="lB in lVisibles" :key="lB.lieu.id">{{ lF.valeur(lB) }}<small v-if="lF.detail?.(lB)" class="cmp__detail" :title="lF.detail(lB)">{{ lF.detail(lB) }}</small></td>
           </tr>
         </tbody>
         <tbody>
@@ -85,6 +87,7 @@ td { font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .cmp__nom:hover { text-decoration: underline; text-decoration-color: var(--lin-fonce); text-underline-offset: 3px; }
 .cmp__rang { font-size: 12.5px; color: var(--terre); }
 .cmp__criteres tr:first-child > * { border-top: 3px double var(--lin-fonce); }
+.cmp td .cmp__detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .cmp__score b { font-family: var(--f-titre); font-weight: 500; font-size: 28px; line-height: 1; font-variant-numeric: lining-nums; }
 .cmp__mieux { background: var(--sauge-pale); }
 @media (max-width: 720px) {

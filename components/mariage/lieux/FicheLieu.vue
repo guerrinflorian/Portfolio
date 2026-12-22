@@ -2,8 +2,8 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Fiche d'un lieu (tiroir) en quatre volets : la fiche, nos notes, la visite (points à vérifier), ce qui a été vérifié.
 // La fiche s'enregistre avec le bouton ; notes, visite et photos s'enregistrent au fil de l'eau.
-import type { BilanLieu, Critere, EtatPoint, Lieu, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, coutLieu, calculerRoute, dureeRoute } from '~/composables/mariage/useLieuxMariage'
+import type { BilanLieu, Critere, EtatPoint, InfoLieu, Lieu, ReglagesLieux } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, PLANS_B, perimetreCout, coutLieu, calculerRoute, dureeRoute } from '~/composables/mariage/useLieuxMariage'
 import { lienSite, siteLisible } from '~/composables/mariage/usePrestatairesMariage'
 
 const props = defineProps<{ ouvert: boolean; bilan: BilanLieu | null; criteres: Critere[]; reglages: ReglagesLieux; onglet: string }>()
@@ -19,6 +19,7 @@ const mVierge = {
   nom: '', commune: '', adresse: '', statut: 'a_contacter', disponibilite: 'a_verifier', dateVisite: null, heureVisite: null,
   prixLocation: null, prixPersonne: null, frais: null, detailPrix: '', distanceKm: null, dureeMin: null, capaciteMin: null, capaciteMax: null,
   couchages: null, litsCompris: 'a_verifier', prixChambres: null, logement: '', prestataires: 'a_verifier', cuisine: '', pointsForts: '', pointsFaibles: '',
+  salleNom: '', salleSurface: null, salleAssis: null, salleDetail: '', planB: 'a_verifier', planBDetail: '',
   contact: '', telephone: '', email: '', site: '', notes: '',
 }
 type Formulaire = Record<keyof typeof mVierge, any>
@@ -108,12 +109,22 @@ async function reprendre(pDepuis: number | null) { if (pDepuis && lLieu.value &&
 
 const lOnglets = computed(() => [
   { valeur: 'fiche', libelle: 'La fiche' },
+  { valeur: 'dossier', libelle: 'Le dossier', compte: lLieu.value?.dossier.length || undefined },
   { valeur: 'notes', libelle: 'Nos notes' },
   { valeur: 'visite', libelle: 'La visite', compte: lLieu.value?.points.filter((pP) => pP.etat !== 'oui').length || undefined },
   { valeur: 'verifie', libelle: 'Vérifié', compte: lLieu.value?.verifications.length || undefined },
 ])
 const mEtatVerif = { contredit: 'Corrigé', introuvable: 'À demander', confirme: 'Confirmé' }
 const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as const).map((pE) => ({ etat: pE, titre: mEtatVerif[pE], liste: (lLieu.value?.verifications ?? []).filter((pV) => pV.etat === pE) })).filter((pG) => pG.liste.length))
+
+// ── Le dossier ────────────────────────────────────────────────────────────
+const mFiabilite = { officiel: 'site officiel', annuaire: 'annuaire', avis: 'avis de clients', presse: 'presse', extrait: 'aperçu, à confirmer' }
+const lDossier = computed(() => {
+  const lG = new Map<string, InfoLieu[]>()
+  for (const lI of lLieu.value?.dossier ?? []) lG.set(lI.rubrique, [...(lG.get(lI.rubrique) ?? []), lI])
+  return [...lG].map(([rubrique, liste]) => ({ rubrique, liste }))
+})
+const domaine = (pU: string) => { try { return new URL(pU).hostname.replace(/^www\./, '') } catch { return 'source' } }
 </script>
 
 <template>
@@ -179,6 +190,22 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
         </section>
 
         <section class="fl__bloc">
+          <h3 class="fl__titre">La salle principale</h3>
+          <div class="fl__salle">
+            <MChamp v-model="lForm.salleNom" libelle="Où l’on dîne et danse" autocomplete="off" />
+            <MChamp v-model="lForm.salleSurface" type="number" min="0" libelle="Surface, en m²" />
+            <MChamp v-model="lForm.salleAssis" type="number" min="0" libelle="Places à table" />
+          </div>
+          <MChamp v-model="lForm.salleDetail" type="textarea" :lignes="4" libelle="La salle en détail" compact />
+        </section>
+
+        <section class="fl__bloc">
+          <h3 class="fl__titre">La cérémonie s’il pleut</h3>
+          <MListe v-model="lForm.planB" libelle="Un endroit couvert" :options="PLANS_B" />
+          <MChamp v-model="lForm.planBDetail" type="textarea" :lignes="4" libelle="Où, combien de places, chauffé ou non" compact />
+        </section>
+
+        <section class="fl__bloc">
           <h3 class="fl__titre">Sur place</h3>
           <div class="grille-3">
             <MChamp v-model="lForm.capaciteMin" type="number" min="0" libelle="Invités, minimum" />
@@ -212,6 +239,20 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
         </section>
         <button type="submit" hidden />
       </form>
+
+      <!-- Le dossier -->
+      <section v-else-if="onglet === 'dossier'" class="fl__verifs">
+        <template v-for="lG in lDossier" :key="lG.rubrique">
+          <h3 class="fl__titre">{{ lG.rubrique }}</h3>
+          <dl>
+            <div v-for="(lI, lN) in lG.liste" :key="lN">
+              <dt>{{ lI.sujet }}</dt>
+              <dd>{{ lI.texte }} <small class="fl__source"><a v-if="lI.source" :href="lI.source" target="_blank" rel="noopener">{{ domaine(lI.source) }}</a>{{ lI.source ? ', ' : '' }}{{ mFiabilite[lI.fiabilite] }}</small></dd>
+            </div>
+          </dl>
+        </template>
+        <MVide v-if="!lDossier.length" dessin="liste" titre="Pas encore de dossier" texte="Ce que l’on trouve en ligne sur ce lieu se range ici, avec ses sources." />
+      </section>
 
       <!-- Nos notes -->
       <section v-else-if="onglet === 'notes'">
@@ -331,6 +372,8 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
 .fl__verifs dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 14px; padding: 8px 0; border-bottom: 1px dotted var(--lin); font-size: 14px; }
 .fl__verifs dt { color: var(--terre); }
 .fl__verifs dd { margin: 0; }
+.fl__source { display: block; font-size: 12px; color: var(--terre); }
+.fl__salle { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; }
 .fl__verifs a { color: var(--brun); white-space: nowrap; }
 .fl__plein { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; border: 0; background: rgba(51, 37, 27, 0.86); cursor: zoom-out; }
 .fl__plein img { max-width: 100%; max-height: calc(100dvh - 32px); object-fit: contain; }
@@ -339,6 +382,8 @@ const lVerifs = computed(() => (['contredit', 'introuvable', 'confirme'] as cons
   .fl__notes li { flex-direction: column; gap: 8px; }
   .fl__notes li > * { width: 100%; }
   .fl__etats button { min-height: 40px; }
+  .fl__salle { grid-template-columns: 1fr 1fr; }
+  .fl__salle > :first-child { grid-column: 1 / -1; }
   .fl__verifs dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 </style>

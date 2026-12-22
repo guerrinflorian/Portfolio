@@ -2,13 +2,14 @@
 // Auteur : GUERRINF - Florian Guerrin
 // Un lieu dans la liste : photo, rang, l'essentiel d'un coup d'œil (coût, route, places, lits) et la note.
 import type { BilanLieu, ReglagesLieux, StatutLieu } from '~/composables/mariage/useLieuxMariage'
-import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, perimetreCout, libelleDe, dureeRoute, capaciteLisible } from '~/composables/mariage/useLieuxMariage'
+import { STATUTS_LIEU, DISPOS_LIEU, PRESTATAIRES_LIEU, LITS_LIEU, PLANS_B, perimetreCout, libelleDe, dureeRoute, capaciteLisible, salleLisible } from '~/composables/mariage/useLieuxMariage'
 const props = defineProps<{ bilan: BilanLieu; reglages: ReglagesLieux }>()
 const emit = defineEmits<{ ouvrir: [pOnglet?: string]; statut: [pS: StatutLieu]; coeur: [] }>()
 const lL = computed(() => props.bilan.lieu)
 const lTropPetit = computed(() => lL.value.capaciteMax != null && lL.value.capaciteMax < props.reglages.convives)
 const lTropGrand = computed(() => lL.value.capaciteMin != null && lL.value.capaciteMin > props.reglages.convives)
 const lTropLoin = computed(() => lL.value.dureeMin != null && lL.value.dureeMin > props.reglages.dureeMax)
+const lSallePetite = computed(() => lL.value.salleAssis != null && lL.value.salleAssis < props.reglages.convives)
 const lContredits = computed(() => lL.value.verifications.filter((pV) => pV.etat === 'contredit').length)
 const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === 'oui').length)
 </script>
@@ -45,6 +46,8 @@ const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === '
         <div><dt>Invités</dt><dd :class="{ alerte: lTropPetit || lTropGrand }">{{ capaciteLisible(lL) }}<small v-if="lTropPetit">trop petit</small><small v-else-if="lTropGrand">minimum trop haut</small></dd></div>
         <div><dt>Lits</dt><dd>{{ lL.couchages ?? '—' }}<small v-if="lL.couchages !== 0">{{ libelleDe(LITS_LIEU, lL.litsCompris).toLowerCase() }}</small></dd></div>
         <div><dt>Prestataires</dt><dd class="cl__texte">{{ libelleDe(PRESTATAIRES_LIEU, lL.prestataires) }}</dd></div>
+        <div class="cl__large"><dt>Salle principale</dt><dd class="cl__texte" :class="{ alerte: lSallePetite }">{{ lL.salleNom || salleLisible(lL) || 'à demander' }}<small v-if="lL.salleNom && salleLisible(lL)">{{ salleLisible(lL) }}</small></dd></div>
+        <div class="cl__large"><dt>Cérémonie s’il pleut</dt><dd class="cl__texte" :class="{ alerte: lL.planB === 'non' }">{{ libelleDe(PLANS_B, lL.planB) }}</dd></div>
       </dl>
 
       <footer class="cl__pied">
@@ -82,6 +85,8 @@ const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === '
 .cl__dispo--disponible { color: var(--sauge-fonce); }
 .cl__dispo--indisponible { color: var(--brique); }
 .cl__faits { display: grid; grid-template-columns: 1.35fr 0.8fr 1.1fr 0.9fr 1.1fr; gap: 10px 16px; margin: 0; padding: 12px 0; border-top: 1px dashed var(--lin); border-bottom: 1px dashed var(--lin); }
+.cl__large { grid-column: span 2; }
+.cl__large + .cl__large { grid-column: span 3; }
 .cl__faits dt { font-size: 11.5px; color: var(--terre); }
 .cl__faits dd { margin: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
 .cl__faits dd small { display: block; font-size: 12px; color: var(--terre); }
@@ -102,5 +107,6 @@ const lPointsFaits = computed(() => lL.value.points.filter((pP) => pP.etat === '
   .cl__image--vide svg { width: 74px; }
   .cl__corps { padding: 14px 16px 10px; }
   .cl__faits { grid-template-columns: 1fr 1fr; }
+  .cl__large, .cl__large + .cl__large { grid-column: 1 / -1; }
 }
 </style>

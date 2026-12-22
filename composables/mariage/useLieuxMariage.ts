@@ -5,15 +5,18 @@ export type StatutLieu = 'a_contacter' | 'contacte' | 'visite_prevue' | 'visite'
 export type DisponibiliteLieu = 'a_verifier' | 'a_confirmer' | 'disponible' | 'indisponible'
 export type PrestatairesLieu = 'a_verifier' | 'libre' | 'partiel' | 'impose'
 export type LitsLieu = 'a_verifier' | 'compris' | 'partiel' | 'en_plus'
+export type PlanBLieu = 'a_verifier' | 'oui' | 'partiel' | 'non'
 export type EtatPoint = 'non' | 'a_suivre' | 'oui'
 export interface PointLieu { id: number; categorie: string; texte: string; etat: EtatPoint; reponse: string; ordre: number }
 export interface VerificationLieu { sujet: string; etat: 'confirme' | 'contredit' | 'introuvable'; texte: string; source: string }
+export interface InfoLieu { rubrique: string; sujet: string; texte: string; source: string; fiabilite: 'officiel' | 'annuaire' | 'avis' | 'presse' | 'extrait' }
 export interface Lieu {
   id: number; nom: string; commune: string; adresse: string; statut: StatutLieu; coupDeCoeur: boolean; disponibilite: DisponibiliteLieu
   dateVisite: string | null; heureVisite: string | null
   prixLocation: number | null; prixPersonne: number | null; frais: number | null; detailPrix: string
   distanceKm: number | null; dureeMin: number | null; capaciteMin: number | null; capaciteMax: number | null; couchages: number | null; litsCompris: LitsLieu; prixChambres: number | null
   logement: string; prestataires: PrestatairesLieu; cuisine: string; pointsForts: string; pointsFaibles: string
+  salleNom: string; salleSurface: number | null; salleAssis: number | null; salleDetail: string; planB: PlanBLieu; planBDetail: string; dossier: InfoLieu[]
   contact: string; telephone: string; email: string; site: string; notes: string
   photos: { id: string; url: string }[]; verifications: VerificationLieu[]; verifieLe: string | null; ordre: number
   notesCriteres: Record<string, Record<string, number>>   // { [critereId]: { [identifiant]: 1..5 } }
@@ -44,6 +47,14 @@ export const LITS_LIEU: { valeur: LitsLieu; libelle: string }[] = [
   { valeur: 'a_verifier', libelle: 'À demander' }, { valeur: 'compris', libelle: 'Compris' },
   { valeur: 'partiel', libelle: 'Compris en partie' }, { valeur: 'en_plus', libelle: 'En plus' },
 ]
+/** Où se tient la cérémonie laïque s'il pleut ou s'il fait froid. */
+export const PLANS_B: { valeur: PlanBLieu; libelle: string }[] = [
+  { valeur: 'a_verifier', libelle: 'À demander' }, { valeur: 'oui', libelle: 'Une autre salle couverte' },
+  { valeur: 'partiel', libelle: 'Possible, avec réserves' }, { valeur: 'non', libelle: 'Rien de couvert' },
+]
+/** « 80 m², 55 assis » */
+export const salleLisible = (pL: Pick<Lieu, 'salleSurface' | 'salleAssis'>) =>
+  [pL.salleSurface != null ? `${pL.salleSurface} m²` : '', pL.salleAssis != null ? `${pL.salleAssis} assis` : ''].filter(Boolean).join(', ')
 export const IMPORTANCES = ['Accessoire', 'Un petit plus', 'Compte', 'Compte beaucoup', 'Décisif']
 export const libelleDe = (pListe: { valeur: string; libelle: string }[], pV: string) => pListe.find((pX) => pX.valeur === pV)?.libelle ?? pV
 
