@@ -11,6 +11,7 @@ const { liste: lTables, charger: chargerTables } = useTablesMariage()
 const { liste: lPrestas, charger: chargerPrestas } = usePrestatairesMariage()
 const { liste: lTaches, charger: chargerTaches } = useTachesMariage()
 const { liste: lLieux, charger: chargerLieux } = useLieuxMariage()
+const { liste: lTraiteurs, charger: chargerTraiteurs } = useTraiteursMariage()
 
 const lQ = ref('')
 const lIndex = ref(0)
@@ -19,7 +20,7 @@ const lChamp = ref<HTMLInputElement | null>(null)
 watch(() => props.ouvert, (pO) => {
   if (!pO) return
   lQ.value = ''; lIndex.value = 0
-  chargerInvites(); chargerTables(); chargerPrestas(); chargerTaches(); chargerLieux()
+  chargerInvites(); chargerTables(); chargerPrestas(); chargerTaches(); chargerLieux(); chargerTraiteurs()
   nextTick(() => lChamp.value?.focus())
 })
 
@@ -32,6 +33,7 @@ const mPages = [
   { titre: 'Budget', lien: '/mariage/budget', mots: 'depenses argent' },
   { titre: 'Prestataires', lien: '/mariage/prestataires', mots: 'devis traiteur photographe' },
   { titre: 'Tâches', lien: '/mariage/taches', mots: 'a faire liste' },
+  { titre: 'Traiteurs', lien: '/mariage/traiteurs', mots: 'repas menu buffet cuisine criteres comparer' },
   { titre: 'Lieux', lien: '/mariage/lieux', mots: 'chateau salle visite criteres comparer' },
   { titre: 'Réglages', lien: '/mariage/reglages', mots: 'date lieux programme mot de passe' },
   { titre: 'Impressions du plan', lien: '/mariage/imprimer-plan', mots: 'affiche marque-places chevalets' },
@@ -52,6 +54,7 @@ const lResultats = computed<Resultat[]>(() => {
   }
   for (const lTa of lTables.value) if (ok(lTa.nom)) lR.push({ groupe: 'Tables', titre: lTa.nom, detail: `${lTa.capacite} places`, lien: `/mariage/plan-de-table?table=${lTa.id}`, icone: 'table' })
   for (const lP of lPrestas.value) if (ok(`${lP.nom} ${lP.categorie} ${lP.contact}`)) lR.push({ groupe: 'Prestataires', titre: lP.nom, detail: lP.categorie, lien: `/mariage/prestataires?fiche=${lP.id}`, icone: 'prestataires' })
+  for (const lT of lTraiteurs.value) if (ok(`${lT.nom} ${lT.commune}`)) lR.push({ groupe: 'Traiteurs', titre: lT.nom, detail: lT.commune, lien: `/mariage/traiteurs?fiche=${lT.id}`, icone: 'traiteur' })
   for (const lL of lLieux.value) if (ok(`${lL.nom} ${lL.commune}`)) lR.push({ groupe: 'Lieux', titre: lL.nom, detail: lL.commune, lien: `/mariage/lieux?fiche=${lL.id}`, icone: 'lieu' })
   for (const lTc of lTaches.value) if (ok(`${lTc.titre} ${lTc.categorie}`)) lR.push({ groupe: 'Tâches', titre: lTc.titre, detail: lTc.faite ? 'faite' : lTc.categorie, lien: `/mariage/taches?fiche=${lTc.id}`, icone: 'taches' })
   for (const lPg of mPages) if (ok(`${lPg.titre} ${lPg.mots}`)) lR.push({ groupe: 'Pages', titre: lPg.titre, lien: lPg.lien, icone: 'chevronD' })

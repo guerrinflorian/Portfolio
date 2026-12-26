@@ -41,7 +41,7 @@ function comparer(pA: BilanLieu, pB: BilanLieu) {
   // Classement : le lieu retenu d'abord, puis les classés, puis les autres dans l'ordre d'ajout.
   return Number(pB.lieu.statut === 'retenu') - Number(pA.lieu.statut === 'retenu') || ecart(pA.rang, pB.rang)
 }
-const lEnLice = computed(() => lBilans.value.filter((pB) => pB.lieu.statut !== 'ecarte').sort(comparer))
+const { liste: lEnLice, deranger: lDerange, ranger } = useOrdreFige(() => lBilans.value.filter((pB) => pB.lieu.statut !== 'ecarte'), (pB) => pB.lieu.id, comparer, [lTri, () => lRoute.query.vue])
 const lEcartes = computed(() => lBilans.value.filter((pB) => pB.lieu.statut === 'ecarte').sort(comparer))
 const lVoirEcartes = ref(false)
 // Prix mélangés : certains comprennent le repas, d'autres non.
@@ -88,6 +88,7 @@ function ouvrir(pId: number | 'nouveau', pOnglet?: string) { requete({ fiche: St
     <div class="lieux__barre">
       <MSegment v-model="lVue" :options="lVues" class="pousse" />
       <MListe v-if="lVue === 'liste' && lEnLice.length > 1" v-model="lTri" :options="mTris" compact aria-label="Trier" class="lieux__tri" />
+      <MBouton v-if="lDerange && lVue !== 'criteres'" variante="trait" taille="petit" @click="ranger">Remettre dans l’ordre</MBouton>
     </div>
 
     <p v-if="lPrixMelanges && lVue !== 'criteres'" class="lieux__avis">

@@ -28,7 +28,7 @@ const mSommaire = [
   { chemin: '/mariage/budget', libelle: 'Budget', court: 'Budget', icone: 'budget', numero: 'VI' },
   { chemin: '/mariage/prestataires', libelle: 'Prestataires', court: 'Prestataires', icone: 'prestataires', numero: 'VII' },
   { chemin: '/mariage/taches', libelle: 'Tâches', court: 'Tâches', icone: 'taches', numero: 'VIII' },
-  { chemin: '/mariage/lieux', libelle: 'Lieux', court: 'Lieux', icone: 'lieu', numero: 'IX' },
+  { chemin: '/mariage/traiteurs', libelle: 'Traiteurs', court: 'Traiteurs', icone: 'traiteur', numero: 'IX' },
 ]
 const mOngletsMobile = ['/mariage', '/mariage/invites', '/mariage/plan-de-table', '/mariage/faire-part']
 
